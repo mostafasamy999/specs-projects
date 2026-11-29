@@ -1,50 +1,52 @@
 # 004 Shifts — Feature overview (HIGH-LEVEL)
 
-> **Doc v0.2 · 2026-11-12 · spec v0.2 · synced to changelog CL-2**
+> **Doc v0.6 · 2026-11-29 · spec v0.6 · synced to changelog CL-15**
 
 ## What it is
 
-A new **#ShiftsScreen** where the user sees their work shifts for this week or any date range. The admin assigns shifts every week. An employee can have **more than one shift a day** (for example morning and evening on Friday) and different shifts on different days. A day with no shift is a **day off**. A week the admin hasn't assigned yet shows **not assigned yet**.
+A **#ShiftsScreen** with two parts:
 
-Managers also get a **My team** tab with the shifts of everyone under them (the whole hierarchy, not only direct reports). That tab is gated by a new ESS permission.
+1. **My calendar**: the user's own shifts by **week or month** (Sunday – Saturday). Each day takes the colour of the user's shift that day: morning, evening, night, leave, day off, or not assigned yet. A day can have more than one shift.
+2. **The roster of the selected day**: who works each shift that day (the user and, for a manager, everyone under them), with their attendance (missing, late), then who is on leave.
 
-The screen opens from **More** (work overview) and from a **shift event** in the Home calendar.
+The admin assigns shifts every week. A week the admin hasn't assigned yet shows **not assigned yet**, never a day off.
+
+The design is `preview-talentlink/feature/Shift Module.html` (CL-14), with the changes of CL-15.
 
 ## Why
 
 - Employees need to know when they work before they check in, and shifts change every week.
-- Managers need to see who works when across their team without asking HR.
+- Managers need to see who works each shift today, and who is missing or late, without asking HR.
 
 ## Scope
 
 **In scope**
-- #ShiftsScreen with two tabs: **My shift** and **My team** (team tab: new ESS permission only)
-- Period navigation: current week by default, previous / next week, any date range from the filter
-- My shift: each day of the period with its shifts (name, start, end), or "Day off", or "Not assigned yet"
-- My team: employees under the manager, grouped by day and shift, each item showing employee name and department
-- Filter bottom sheet with apply / reset (date range, shift type; on team tab also department and employee)
+- Week / Month calendar of the user's own shifts, with arrows, a sideways swipe to change week or month, and a swipe down / up on the card to open the month or close it to the week (as on the Home calendar)
+- A legend of the cell colours
+- The roster of the selected day: one card per shift (sticky header with people, missing and late counts), then "On leave"; the user first, then missing, late, the rest
+- Filter sheet: shift types (several) and, for a manager, one company · department · employee field (the shared Activities picker)
 - Entry from #MoreScreen → work overview
-- Entry from a shift event in the #HomeScreen calendar, opening the screen on that day
+- Entry from a shift event in the #HomeScreen calendar, opening the screen on that day (**not built**, needs Q2)
 - Loading, empty, error and pull-to-refresh states, English and Arabic (RTL)
 
 **Out of scope (for now)**
-- Shifts that cross midnight (overnight shifts)
-- Leaves and holidays on the shift screen (only shifts and day off)
-- Shift swap requests
+- A date range in the filter: the calendar picks the day (removed in CL-15)
+- Activities and requests on the roster (removed in CL-15)
+- Tapping a person in the roster
+- Shift swap requests, editing shifts from mobile
 - Notification when the admin publishes a week
 - Offline cache
-- Backend API contracts (no `api-contracts.md` yet; the data the screen needs is listed in [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md) §4)
-- Any editing of shifts from mobile (the admin assigns them)
+- Backend API contracts (no `api-contracts.md` yet; the data the screen needs is in [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md) §4)
 
 ## Status
 
-**UI built on `feautre/shift` against sample data (CL-2).** #ShiftsScreen with My shift, My team, period bar and filter sheet, the More entry, English and Arabic. 27 tests pass (unit and widget). **Not done:** the Home calendar shift event (needs Q2), the real API (out of scope for now), and the team permission id (Q9, a stand-in is used). Nothing checked on a device yet. See [next-tasks-open-questions.md](next-tasks-open-questions.md).
+**UI built on `feature/shift-break-violation` against sample data (CL-15), committed.** 13 tests pass (`shifts_cubit_test.dart` 9, `shift_filter_test.dart` 4). Rendered headless in English and Arabic; **not checked on a device**. **Not done:** the Home calendar shift event (Q2), the real API, the team permission id (Q9, `canSeeTeam: true` is hard-coded). See [next-tasks-open-questions.md](next-tasks-open-questions.md).
 
 ## Where to look next
 
 | Need | File |
 |---|---|
 | Every rule, scenario and screen layout | [user-scenarios-rules.md](user-scenarios-rules.md) |
-| Where it plugs into the code, what to reuse, data the UI needs | [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md) |
+| Where it plugs into the code, how it works, data the UI needs | [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md) |
 | History of the requirement and decisions | [changelog.md](changelog.md) |
 | What's left, open questions | [next-tasks-open-questions.md](next-tasks-open-questions.md) |

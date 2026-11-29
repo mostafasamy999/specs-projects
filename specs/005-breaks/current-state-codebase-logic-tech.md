@@ -1,0 +1,87 @@
+# 005 Breaks — Current state: codebase, logic, tech (LOW-LEVEL)
+
+> **Doc v0.1 · 2026-11-29 · synced to changelog CL-1**
+> Code in `~/StudioProjects/talentlink`, branch `feature/shift-break-violation`, 2026-11-29 (committed).
+> Audience: an AI or dev working on this feature cold. Rules (R1–R23): [user-scenarios-rules.md](user-scenarios-rules.md).
+
+All paths are relative to `lib/src/`.
+
+## 0. What is built
+
+| Piece | Path | Notes |
+|---|---|---|
+| Entities | `domain/entities/breaks/break_today.dart` | `BreakToday` (rule + list), `BreakAllowance` (one break: window, fixed / flexible, status, start, end, `due`, `windowAt`, `nextWindowChange`), `BreakWindow` (notOpen / open / closed), `BreakStatus` (notStarted / onBreak / taken), `BreakPunchCheck`, `TeamBreakMember`, `TeamBreakStatus` |
+| Remote model | `data/sources/remote/talent_link_hr/breaks/model/remote_break_today_response.dart` | `RemoteBreakToday` / `RemoteBreakAllowance`, hand-written `fromJson` + `mapToDomain` (breaks sorted by `from`). The class comment holds the JSON shape (§3) |
+| Repository + use cases | `domain/repositories/breaks/breaks_repository.dart`; `domain/usecase/breaks/`: `get_break_today_use_case.dart`, `start_break_use_case.dart` (`call(breakId)`), `end_break_use_case.dart` (`call(breakId)`), `get_team_breaks_use_case.dart` | |
+| Sample data | `data/repositories/breaks/fake_breaks_repository.dart` | **Lazy singleton** in `di/repository_injector.dart`, so a started break survives a Home rebuild. Default: a fixed 30 min break from 10 min ago to 20 min on, and a flexible 15 min break from 1 h to 4 h on. `FakeBreaksRepository(breaks: [...])` takes other JSON. Start / end refuse a break in the wrong state |
+| Cubits | `presentation/blocs/breaks/break_cubit.dart` + `break_state.dart`; `team_breaks_cubit.dart` | §1 |
+| Home widgets | `presentation/screens/home/widgets/home_break_widget.dart` (`HomeBreakWidget`: listener, button, menu, toasts), `break_button_widget.dart`, `break_menu_sheet_widget.dart` | `HomeBreakWidget` sits in `check_in_out_widget.dart` after Check out |
+| Team screen | `presentation/screens/breaks/team_breaks_screen.dart`, `widgets/team_break_row_widget.dart`, `widgets/break_ui.dart` (colours, `time()`, punch summary) | Reuses the violations loading / error / empty widgets |
+| Toast | `presentation/widgets/app_toast_widget.dart` (`AppToast.show`) | Overlay toast; a new one replaces the old |
+| Provider | `presentation/screens/bottom_navigation_bar/bottom_navigation_bar_screen.dart` | `BreakCubit` is provided with the Home tab (`MultiBlocProvider`) |
+| Route | `config/routes/routes_manager.dart`: `Routes.teamBreaks` | |
+| Strings | `lib/l10n/intl_en.arb`, `intl_ar.arb` | `break*` keys |
+| Tests | `test/presentation/blocs/breaks/break_cubit_test.dart` (11) | JSON mapping, windows, midnight, due, before the window, End before Start, fixed then flexible, missed window, end after the time, team |
+
+**Stand-ins to remove:**
+- `init(canSeeTeam: true)` in `home_break_widget.dart`: use the team permission (Q4).
+- The punch: `punchRequired` / `checks` are read and shown, but Start / End **don't run the checks** (Q1).
+
+## 1. How it works
+
+**BreakCubit** (provided with the Home tab; each function is commented with when it is called)
+
+| Function | Called | Does |
+|---|---|---|
+| `init({canSeeTeam})` | `HomeBreakWidget.initState`, only while the state is `initial` | loads today and the team |
+| `reload()` | Home's `updateHomeData()`: the Home tab tapped again, the app back from the background | today + team |
+| `start()` | menu "Start break" | updates the windows, then: notice (`notOpenYet` / `windowClosed` / `alreadyTaken`) or the API with `active.id` |
+| `end()` | menu "End break" | only when on break; works after the time |
+| `tap()` | **nobody** (left from the tap-to-start button) | remove or use |
+
+- `_run` sets `busy` (spinner), calls the API, then on success replaces `today`, updates the windows, shows the notice and reloads the team.
+- `_watchWindows()` computes `windows` (each break's `BreakWindow` now) and sets a `Timer` to the next opening or closing + 1 s, so the button follows the clock (R4). `close()` cancels it.
+- The clock is injectable (`now:`) for tests.
+- Notices use `noticeCount`: `listenWhen: noticeCount changed`, so the same notice twice still shows and a reload doesn't show it again.
+
+**BreakState getters:** `active` (R10), `canStart` (active not started and open), `canEnd` (on break), `isShown`, `windowOf(b)`, `teamAwayCount`, `teamOverrunCount`.
+
+**HomeBreakWidget:** `BlocConsumer` → `BreakButtonWidget`; on tap opens `showBreakMenuSheet` and runs `start()` / `end()` / pushes `Routes.teamBreaks`. The toast sits 12 px above the bar (`_toastBottom`).
+
+## 2. Window maths (`BreakAllowance`)
+
+- `_windowOn(day)`: `from` and `to` on the date of `day`; `to` moves to the next day when it is not after `from` (R8).
+- `windowAt(now)`: open when `now` is inside today's window **or yesterday's** (a window past midnight that opened yesterday); else `notOpen` before `from`, `closed` after.
+- `nextWindowChange(now)`: the first of yesterday's end, `from`, `to` that is after `now`.
+- `due`: flexible = start + minutes; fixed = the window's end on the start's date (minus a day when started after midnight in a window that opened the day before).
+
+## 3. API (proposed, TBD with backend)
+
+No endpoint exists. The fake repository answers with this shape (`RemoteBreakToday`):
+
+```json
+GET today's breaks
+{
+  "isShown": true,
+  "punchRequired": true,
+  "punchChecks": ["location", "wifi", "face"],
+  "breaks": [
+    { "id": 1, "isFlexible": false, "from": "13:00", "to": "13:30", "minutes": 30,
+      "status": "notStarted", "startedAt": null, "endedAt": null },
+    { "id": 2, "isFlexible": true,  "from": "15:00", "to": "18:00", "minutes": 15,
+      "status": "taken", "startedAt": "2026-11-29T15:10:00", "endedAt": "2026-11-29T15:24:00" }
+  ]
+}
+```
+
+- `status`: `notStarted` / `onBreak` / `taken`.
+- **Start break** (`breakId` + punch data when required) and **End break** (`breakId` + punch data): answer with today's breaks as above, or an error message when refused (wrong state, outside the window, punch failed).
+- **Team breaks**: per member `id`, `name`, `status` (`working` / `onBreak` / `overrun` / `taken`), `start`, `end`, `due`, `overrunMinutes`.
+- Times: `from` / `to` "HH:mm" in the company's time zone; `startedAt` / `endedAt` ISO 8601 (Q6).
+
+## 4. Constraints
+
+- Follow the app structure (screen → cubit → use case → repository → Retrofit service).
+- Home only calls `BreakCubit.reload()`; everything else of the break lives in `HomeBreakWidget` (product owner, 2026-11-29).
+- Every public cubit function gets a comment saying when it's called.
+- Run the full build_runner, never `--build-filter`. The remote model is hand-written to avoid build_runner while the shape may change; switch to `json_serializable` once the API is fixed.

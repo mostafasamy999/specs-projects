@@ -1,15 +1,49 @@
 # 004 Shifts: Changelog
 
-## Latest status (2026-11-12)
+## Latest status (2026-11-29)
 
 | | |
 |---|---|
-| Spec version | **v0.3** |
-| Latest entry | **CL-13**: branch, visits and tasks on every shift |
-| App code | `feautre/shift`: UI built, API and Home calendar event not. Part of it is in commit `a42c8a13a`, the rest uncommitted |
-| QA | 27 unit and widget tests pass. Nothing checked on a device. No Maestro flows |
+| Spec version | **v0.6** |
+| Latest entry | **CL-15**: swipes, no date filter, no roster tags, rules rewritten |
+| App code | branch `feature/shift-break-violation`, committed. UI on the fake repository. API and Home calendar event not built |
+| QA | 13 unit tests pass. Rendered headless (EN / AR). Nothing checked on a device. No Maestro flows |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-15 · 2026-11-29 — v0.6 — Swipes, no date filter, no roster tags; rules rewritten
+
+- **Change:**
+  - **Calendar:** the card uses the Home calendar's `SwipeableAnimatedContainer`: swipe down opens the month, swipe up closes it to the week, animated, in sync with the Week / Month switch. A **sideways swipe** on the days moves one week or month (RTL aware, 250 px/s minimum) and the new page slides in from its side.
+  - **The calendar widget owns the page** (`ShiftCalendarPage`, `anchor` renamed `pageStart`) and asks the cubit for the page's days (`loadCalendar(from, to)`). The range is in the state (`calendarFrom` / `calendarTo`) so pull to refresh reloads it. Today is in the widgets, not in the state.
+  - **Filter:** the start / end date fields are removed from the sheet and from `ShiftFilter`; the calendar picks the day.
+  - **Roster:** the "N activities" / "N requests" tags and the employee sheet (Activities / Requests tabs) are removed. Rows are read only.
+  - **Docs:** the rules, overview, tech and next-tasks files are rewritten for the calendar + roster design (they still described the v0.4 tabs). Rules are numbered again (R1–R30).
+- **Reason:** product owner, 2026-11-29: same expand / collapse as the Home calendar; swipe sideways too; the date range repeated the calendar; remove activities and requests from the items.
+- **Affected area:** R8 – R10, R13, R14, R22, R24 – R27; `ShiftFilter`, `ShiftsState`, `ShiftsCubit`, `shift_calendar_section_widget.dart`, `shift_calendar_page.dart`, `shifts_filter_sheet_widget.dart`, `shift_roster_row_widget.dart`. Deleted: the date fields and the employee details sheet.
+- **QA impact:** `shifts_cubit_test.dart` 9 and `shift_filter_test.dart` 4 pass. Rendered headless; not checked on a device.
+- **Decisions:**
+  - Changing the page keeps the selected day (R10, Q11 open).
+  - `ShiftActivity` / `ShiftRequest` and the fake data that fills them are still in the code, unused (next task 2).
+  - Code review found that a calendar load error hides a loaded roster (next task 2).
+  - New questions Q11 – Q14; Q4, Q7 and Q8 closed.
+
+---
+
+## CL-14 · 2026-11-29 — v0.5 — Screen rebuilt to the "Shift Module" design
+
+- **Change:** #ShiftsScreen follows `preview-talentlink/feature/Shift Module.html` instead of `TalentLink Shifts.html`. No more My shift / My team tabs, day cards or period bar. Now: a **calendar** (Week / Month, Sunday – Saturday) whose cells take the colour of the user's own shift that day (gold morning, red evening, grey night, green leave, dashed day off, grey not assigned), dots for more than one shift, a red bar under today, a red outline on the selected day, and a legend. Under it the **roster of the selected day**: one card per shift (sticky header with "5 people · 1 missing · 1 late"), then "On leave". Each row: the user first ("You", red ring), then missing, late, the rest; attendance pill (Missing / Late 18m / leave); department · branch; "N activities" and "N requests" tags that open a sheet with Activities / Requests tabs, an item's details and "Open activity" / "Open request". New filter: start / end date (both or neither), several shift types, the Activities "Company · department · employee" field with the shared expandable company tree picker (kept from CL-12 at the product owner's request, instead of the design's search chips; the badge counts it once), "Apply filters".
+- **Reason:** product owner: refactor the screen to the new design.
+- **Affected area:** supersedes CL-5, CL-7, CL-8, CL-10, CL-11 and rules R2, R9 – R12, R14 – R24, R26 – R32, R37, R38. Entities: `ShiftDay.isOnLeave`; `ShiftEmployee` gains `isMe`, `attendance`, `leaveLabel`, `activities` (`ShiftActivity` replaces `ShiftVisit` / `ShiftTask`); `ShiftRequest.submittedOn`; `ShiftFilter` has optional dates and `typeIds`. Repository: `getMyShifts(from, to)` for the calendar, `getDayRoster(day, includeTeam, typeIds, departmentIds, employeeIds)` instead of `getTeamShifts`. 35 new strings (EN / AR).
+- **QA impact:** new `shifts_cubit_test.dart` (visible days, fake roster, cubit); `shift_filter_test.dart` rewritten. 13 tests pass. Checked by rendering the screen headless (EN week / month, sheet, detail, filter; AR week); not checked on a device.
+- **Decisions:**
+  - The calendar is not narrowed by the filter; the shift type and people filters narrow the roster only. The date period dims and blocks days outside it, and moves the selection into it.
+  - Without the team permission the roster shows only the user's own row (the design doesn't say). `canSeeTeam: true` is still hard-coded for testing.
+  - People with no shift that day are not listed (no "Day off" group), as in the design.
+  - Attendance, activities and requests are sample data from the fake repository; the API must send them per person per shift (open for backend).
+  - "Not assigned" got its own cell colour and legend item, which the design doesn't have.
 
 ---
 
