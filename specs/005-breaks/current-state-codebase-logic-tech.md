@@ -1,6 +1,6 @@
 # 005 Breaks — Current state: codebase, logic, tech (LOW-LEVEL)
 
-> **Doc v0.1 · 2026-11-29 · synced to changelog CL-1**
+> **Doc v0.4 · 2026-12-01 · synced to changelog CL-5**
 > Code in `~/StudioProjects/talentlink`, branch `feature/shift-break-violation`, 2026-11-29 (committed).
 > Audience: an AI or dev working on this feature cold. Rules (R1–R23): [user-scenarios-rules.md](user-scenarios-rules.md).
 
@@ -13,15 +13,15 @@ All paths are relative to `lib/src/`.
 | Entities | `domain/entities/breaks/break_today.dart` | `BreakToday` (rule + list), `BreakAllowance` (one break: window, fixed / flexible, status, start, end, `due`, `windowAt`, `nextWindowChange`), `BreakWindow` (notOpen / open / closed), `BreakStatus` (notStarted / onBreak / taken), `BreakPunchCheck`, `TeamBreakMember`, `TeamBreakStatus` |
 | Remote model | `data/sources/remote/talent_link_hr/breaks/model/remote_break_today_response.dart` | `RemoteBreakToday` / `RemoteBreakAllowance`, hand-written `fromJson` + `mapToDomain` (breaks sorted by `from`). The class comment holds the JSON shape (§3) |
 | Repository + use cases | `domain/repositories/breaks/breaks_repository.dart`; `domain/usecase/breaks/`: `get_break_today_use_case.dart`, `start_break_use_case.dart` (`call(breakId)`), `end_break_use_case.dart` (`call(breakId)`), `get_team_breaks_use_case.dart` | |
-| Sample data | `data/repositories/breaks/fake_breaks_repository.dart` | **Lazy singleton** in `di/repository_injector.dart`, so a started break survives a Home rebuild. Default: a fixed 30 min break from 10 min ago to 20 min on, and a flexible 15 min break from 1 h to 4 h on. `FakeBreaksRepository(breaks: [...])` takes other JSON. Start / end refuse a break in the wrong state |
+| Sample data | `data/repositories/breaks/fake_breaks_repository.dart` | **Lazy singleton** in `di/repository_injector.dart`, so a started break survives a Home rebuild. Default: a **fixed break 10:00 – 10:15** and a **flexible 15 min break within 14:00 – 16:00**, at the same times every day; outside them Start is off. `FakeBreaksRepository(breaks: [...])` takes other JSON. Start / end refuse a break in the wrong state |
 | Cubits | `presentation/blocs/breaks/break_cubit.dart` + `break_state.dart`; `team_breaks_cubit.dart` | §1 |
-| Home widgets | `presentation/screens/home/widgets/home_break_widget.dart` (`HomeBreakWidget`: listener, button, menu, toasts), `break_button_widget.dart`, `break_menu_sheet_widget.dart` | `HomeBreakWidget` sits in `check_in_out_widget.dart` after Check out |
+| Home widgets | `presentation/screens/home/widgets/home_break_widget.dart` (`HomeBreakWidget`: listener, button, menu, toasts), `break_button_widget.dart`, `break_menu_sheet_widget.dart`, `break_menu_header_widget.dart` (R11a; texts and colours in `BreakUi.window`, `line`, `statusPill`, `checkIcon`), `break_menu_timeline_widget.dart` (R11b; what, order and time reading in `domain/entities/breaks/day_step.dart`: `DayStep.timelineOf`, `parseTime`. `CheckInOutWidget` passes Home's times to `HomeBreakWidget`. Don't use `formatAttendanceTime` for them: it ignores AM / PM) | `HomeBreakWidget` sits in `check_in_out_widget.dart` after Check out |
 | Team screen | `presentation/screens/breaks/team_breaks_screen.dart`, `widgets/team_break_row_widget.dart`, `widgets/break_ui.dart` (colours, `time()`, punch summary) | Reuses the violations loading / error / empty widgets |
 | Toast | `presentation/widgets/app_toast_widget.dart` (`AppToast.show`) | Overlay toast; a new one replaces the old |
 | Provider | `presentation/screens/bottom_navigation_bar/bottom_navigation_bar_screen.dart` | `BreakCubit` is provided with the Home tab (`MultiBlocProvider`) |
 | Route | `config/routes/routes_manager.dart`: `Routes.teamBreaks` | |
 | Strings | `lib/l10n/intl_en.arb`, `intl_ar.arb` | `break*` keys |
-| Tests | `test/presentation/blocs/breaks/break_cubit_test.dart` (11) | JSON mapping, windows, midnight, due, before the window, End before Start, fixed then flexible, missed window, end after the time, team |
+| Tests | `test/presentation/blocs/breaks/break_cubit_test.dart` (12); `test/presentation/screens/breaks/break_menu_sheet_test.dart` (16: header, timeline, sheet), `home_break_timeline_test.dart` (1: from the real bar); `test/domain/entities/breaks/day_step_test.dart` (26: time formats, order) | JSON mapping, windows, midnight, due, before the window, End before Start, fixed then flexible, missed window, end after the time, team |
 
 **Stand-ins to remove:**
 - `init(canSeeTeam: true)` in `home_break_widget.dart`: use the team permission (Q4).

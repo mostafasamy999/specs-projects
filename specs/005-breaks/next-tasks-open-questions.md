@@ -1,6 +1,6 @@
 # 005 Breaks — Next tasks and open questions (HIGH-LEVEL)
 
-> **Doc v0.1 · 2026-11-29 · synced to changelog CL-1**
+> **Doc v0.4 · 2026-12-01 · synced to changelog CL-5**
 
 ## 1. Next tasks
 
@@ -13,7 +13,7 @@ Done (CL-1): the button, menu, toasts, team screen, window logic and timer, agai
    - `BreakCubit.tap()` is unused: remove it;
    - a reload that started before a Start / End can answer after it and put back the old state: drop a reload answer older than the last start / end;
    - reload the break when the connection comes back (Home already listens to connectivity);
-   - the menu shows the values of when it opened; it doesn't update while open.
+   - the menu (header and timeline too) shows the values of when it opened; it doesn't update while open.
 3. **Wire the punch** (R17) once Q1 is answered: reuse the check-in flow's location, Wi-Fi and face steps before Start / End.
 4. **Answer the open questions**, at least Q1, Q2, Q4, Q5.
 5. **Design the API** with backend from [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md) §3, then add `api-contracts.md`, a Retrofit service and the real repository; swap it in `di/repository_injector.dart`.
@@ -29,6 +29,7 @@ Done (CL-1): the button, menu, toasts, team screen, window logic and timer, agai
 | Q4 | Which ESS permission shows Team break status? | Backend | Open. Stand-in: `canSeeTeam: true` | R18. |
 | Q5 | The phone decides "open" from **its own clock**. A user who changes the device time sees Start as active. Does the server refuse a start outside the window (server time)? | Backend | Assumed: yes (R16) | Trust; the phone must not be the source of truth. |
 | Q6 | Which time zone are `from` / `to` in, and what does "today" mean for a window past midnight (whose day is 23:30 – 00:30)? | Backend | Open | R8 maths. |
-| Q7 | How should a **missed** break look on the button and in the menu (it is neither taken nor open)? | Product + Design | Open | Today it reads "Taken" when another break was taken. |
+| Q7 | How should a **missed** break look on the button and in the menu (it is neither taken nor open)? | Product + Design | Open | Today the button reads "Taken" when another break was taken. The menu's header leaves a missed break out (R11a), and so does its timeline (R11b). |
 | Q8 | Can a flexible break run past its window's end (start at 17:55 with 15 min, window ends 18:00)? | Product | Assumed: yes (R7) | The due time is start + minutes. |
 | Q9 | Should the team list refresh by itself (every minute) while open? | Product | Assumed: no, pull to refresh | Overrun minutes go stale. |
+| Q10 | Which format are `checkInTime` / `checkOutTime` (home data) and `punchTime` (after a punch)? After several punches in a day, are they the first in and the last out? | Backend | Open. Seen: "9:59 AM" (home data); `punchTime` not seen. The app reads 12 h (AM / PM, ص / م), 24 h and a full date | R11b shows one check in and one check out only. |

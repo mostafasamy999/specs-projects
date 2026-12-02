@@ -1,6 +1,6 @@
 # 004 Shifts — Current state: codebase, logic, tech (LOW-LEVEL)
 
-> **Doc v0.6 · 2026-11-29 · synced to changelog CL-15**
+> **Doc v0.8 · 2026-12-01 · synced to changelog CL-17**
 > Code in `~/StudioProjects/talentlink`, branch `feature/shift-break-violation`, 2026-11-29 (committed). §0 lists what is built; §1 how it works; §2 where it plugs in.
 > Audience: an AI or dev building this feature cold. Rules (R1–R30): [user-scenarios-rules.md](user-scenarios-rules.md).
 
@@ -10,16 +10,16 @@ All paths are relative to `lib/src/`.
 
 | Piece | Path | Notes |
 |---|---|---|
-| Entities | `domain/entities/shifts/`: `shift.dart` (`Shift`, `ShiftPartOfDay`, `shiftPartOfDayAt`), `shift_day.dart` (`ShiftDay`, `ShiftDayKind`), `team_shift.dart` (`TeamShiftDay`, `TeamShiftGroup`, `ShiftEmployee`, `ShiftAttendance`), `shift_filter.dart` (`ShiftFilter`, `ShiftFilterOptions`, `ShiftOption`, `shiftDateOnly`), `team_shift_details.dart` | `team_shift_details.dart` (`ShiftActivity`, `ShiftRequest`) and `ShiftEmployee.activities` / `requests` are **no longer shown** (CL-15); remove them or bring the tags back |
+| Entities | `domain/entities/shifts/`: `shift.dart` (`Shift`, `ShiftPartOfDay`, `shiftPartOfDayAt`), `shift_day.dart` (`ShiftDay`, `ShiftDayKind`), `team_shift.dart` (`TeamShiftDay`, `TeamShiftGroup`, `ShiftEmployee`, `ShiftAttendance`), `shift_filter.dart` (`ShiftFilter` (types and `branchId`), `ShiftFilterOptions` (types, branches, `defaultBranch`, `branchOf`), `ShiftBranch`, `ShiftOption`, `shiftDateOnly`), `team_shift_details.dart` | `team_shift_details.dart` (`ShiftActivity`, `ShiftRequest`) and `ShiftEmployee.activities` / `requests` are **no longer shown** (CL-15); remove them or bring the tags back |
 | Repository + use cases | `domain/repositories/shifts/shifts_repository.dart`; `domain/usecase/shifts/`: `get_my_shifts_use_case.dart`, `get_team_shifts_use_case.dart` (the day roster), `get_shift_filter_options_use_case.dart` | |
-| Sample data | `data/repositories/shifts/fake_shifts_repository.dart` | Registered in `di/repository_injector.dart` (factory). It plays the API: applies the filter, follows the real clock for attendance. **Replace with the real repository** and delete the file |
+| Sample data | `data/repositories/shifts/fake_shifts_repository.dart` | Registered in `di/repository_injector.dart` (factory). It plays the API: applies the filter and the branch (3: New Cairo is the user's; everyone stays in one, 4 of the team in each, someone in every shift), follows the real clock for attendance. **Replace with the real repository** and delete the file |
 | Cubit | `presentation/blocs/shifts/shifts_cubit.dart` + `shifts_state.dart` | See §1 |
 | Screen | `presentation/screens/shifts/shifts_screen.dart`, `shifts_args.dart` | Listens to the cubit, owns the app bar and the filter sheet |
 | Widgets | `presentation/screens/shifts/widgets/` | `shift_content_widget.dart` (scroll view, day title, roster states), `shift_calendar_section_widget.dart` (owns the page, swipes, arrows), `shift_calendar_page.dart` (`ShiftCalendarPage`), `shift_calendar_cell_widget.dart`, `shift_calendar_legend_widget.dart`, `shift_roster_group_widget.dart` (sticky header + rows), `shift_roster_row_widget.dart`, `shift_roster_empty_widget.dart`, `shifts_filter_sheet_widget.dart`, `shifts_view_toggle_widget.dart`, `shift_palette.dart`, `shift_pill_widget.dart`, `shifts_format.dart`, `shifts_loading_widget.dart`, `shifts_error_widget.dart`, `shifts_filter_icon_widget.dart` |
 | Shared widget | `presentation/widgets/swipeable_animated_container.dart` | The Home calendar's swipe down / up container (R8) |
 | Route | `config/routes/routes_manager.dart`: `Routes.shifts`, `ShiftsArgs(focusDate)` | **Nothing passes `focusDate` yet** (R2, Q2) |
 | More entry | `presentation/screens/more/widgets/more_items_widget.dart` | Shown to everyone (R3) |
-| Tests | `test/presentation/blocs/shifts/shifts_cubit_test.dart` (9), `test/domain/entities/shifts/shift_filter_test.dart` (4) | 13 pass |
+| Tests | `test/presentation/blocs/shifts/shifts_cubit_test.dart` (20), `test/domain/entities/shifts/shift_filter_test.dart` (6), `test/presentation/screens/shifts/shifts_screen_test.dart` (6) | 32 pass |
 
 **Stand-ins to remove:**
 - `canSeeTeam: true` in `shifts_screen.dart` (comment: `checkEssPermission(RequestTypeId.myTeamAttendance)`). Replace with the shift-team permission (Q9).
@@ -38,11 +38,11 @@ All paths are relative to `lib/src/`.
 
 | Function | Called | Does |
 |---|---|---|
-| `init({focusDate, canSeeTeam})` | screen opens | week view, today (or `focusDate`) selected; loads filter options and the roster. The calendar widget asks for its days itself |
+| `init({focusDate, canSeeTeam})` | screen opens | week view, today (or `focusDate`) selected; loads the filter options and the roster; a manager's roster waits for the branches (`_ensureOptions`, one shared load, tried again after a failure). The calendar widget asks for its days itself |
 | `setView(view)` | Week / Month switch, swipe down / up | emits the view only |
 | `loadCalendar(from, to)` | calendar page changed | stores the range, loads the user's days |
 | `selectDay(day)` | day tapped | loads its roster |
-| `applyFilter(filter)` / `clearFilter()` | Apply filters / Clear filters | loads the roster again (not the calendar, R13) |
+| `applyFilter(filter)` / `clearFilter()` | Apply filters / Clear filters | one roster load for the types and the branch (not the calendar, R13). For a manager, no branch or an unknown one keeps the current one; for others it is always null. `clearFilter()` goes back to `defaultBranch`. In the sheet (`shifts_filter_sheet_widget.dart`) the field shows when the filter has a branch, and opens the shared `RequestTypeBottomSheetV2Widget` |
 | `reload()` | pull to refresh, Retry | calendar range + roster |
 
 A counter per load (`_calendarRequest`, `_rosterRequest`) drops an answer for a page or day the user already left.
@@ -74,17 +74,18 @@ The Home calendar (`presentation/screens/home/widgets/calender_widget.dart`) use
 - per shift: id, type id, name, start "HH:mm", end "HH:mm", branch name
 - not narrowed by the filter
 
-**Day roster (day, filter: type ids, department ids, employee ids)**
+**Day roster (day, branch id, filter: type ids)**
+- **no branch id: only the user.** With one (a manager): the team, and the user, of that branch (Q15). It replaces `includeTeam`, so the whole team can't be asked for
 - `isAssigned` for that day
 - groups by shift type, each: type id, name, start, end, people; then the on-leave people
 - per person in a shift: id, name, department, branch of that shift, `isMe`, attendance (`scheduled` / `checkedIn` + time / `late` + minutes / `missing`)
 - per person on leave: id, name, department, `isMe`, leave label ("Annual · to 25 Nov")
-- type ids keep only those groups (on leave stays); department / employee ids: picked or under a picked department, both empty = everyone
+- type ids keep only those groups (on leave stays)
 - scope: the user, plus everyone under them with the team permission (full hierarchy)
 
 **Filter lists**
 - shift types (id, name, start time for the colour)
-- the department tree under the manager with each department's employees (same shape as the Activities tree)
+- for a manager, the branches they can see: id, name, and which one is theirs (Q16)
 
 **Home calendar**
 - shift events in the existing calendar response: new `referenceId`, title = shift name, start / end, date

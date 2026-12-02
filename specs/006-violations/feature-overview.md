@@ -1,6 +1,6 @@
 # 006 Attendance violations — Feature overview (HIGH-LEVEL)
 
-> **Doc v0.1 · 2026-11-29 · spec v0.1 · synced to changelog CL-1**
+> **Doc v0.9 · 2026-12-01 · spec v0.9 · synced to changelog CL-9**
 
 ## What it is
 
@@ -27,24 +27,24 @@ Design: `preview-talentlink/concestency_design/TalentLink Prototype.html` (Home 
 **In scope**
 - Home card (hidden when nothing waits), More row "Attendance violations"
 - List: My violations / My team (manager), status chips with counts, cards with whose turn it is
-- Details: info, timeline, remark (add, edit until decided), manager's decision (approve, reject, update minutes) with a note
-- Manager's select mode on My team: Select / long press, Select all, bulk Approve / Reject / Update with one note
+- Details: info, timeline (hidden while there is a remark to write or a decision to make), remark (add, edit until decided), manager's decision (approve, reject, update minutes) with a note
+- Files with the employee's remark (camera, gallery, files), seen by the employee and the manager
+- Manager's select mode on My team: Select / long press, Select all, bulk Approve / Reject with one note
 - English and Arabic, RTL; the screen's accent is the primary colour
 
 **Not built yet (in scope)**
-- Opening #ViolationDetailsScreen from a "New attendance violation" notification (Q1)
+- The backend sending the violation notification: the app opens the list for the assumed `view` code (R33, Q1)
 - The real API (sample data now)
 - The team permission (`canSeeTeam: true` hard-coded, Q2)
 
 **Out of scope (for now)**
 - Detecting violations on the phone: the server does it (break overrun from 005 too)
 - Payroll effect of a decision
-- Attachments on a remark
 - Changing a decision after it is made
 
 ## Status
 
-**UI built on `feature/shift-break-violation` against sample data, committed.** 18 tests pass (`violations_cubits_test.dart`: list, select mode, details, Home card). Rendered headless (EN / AR); **not checked on a device**. See [next-tasks-open-questions.md](next-tasks-open-questions.md).
+**UI built on `feature/shift-break-violation` against sample data, committed.** 72 tests pass (`violations_cubits_test.dart`, `violation_details_screen_test.dart`, `violations_screen_test.dart`). Rendered headless (EN / AR); **not checked on a device**. See [next-tasks-open-questions.md](next-tasks-open-questions.md).
 
 ## Where to look next
 

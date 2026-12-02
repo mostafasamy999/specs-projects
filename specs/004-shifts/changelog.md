@@ -1,15 +1,41 @@
 # 004 Shifts: Changelog
 
-## Latest status (2026-11-29)
+## Latest status (2026-12-01)
 
 | | |
 |---|---|
-| Spec version | **v0.6** |
-| Latest entry | **CL-15**: swipes, no date filter, no roster tags, rules rewritten |
-| App code | branch `feature/shift-break-violation`, committed. UI on the fake repository. API and Home calendar event not built |
-| QA | 13 unit tests pass. Rendered headless (EN / AR). Nothing checked on a device. No Maestro flows |
+| Spec version | **v0.8** |
+| Latest entry | **CL-17**: the branch is in the filter, not on the screen |
+| App code | branch `feature/shift-break-violation`, committed except CL-17. UI on the fake repository. API and Home calendar event not built |
+| QA | 32 tests pass (20 cubit and calendar, 6 entity, 6 screen). Rendered headless (EN / AR). Nothing checked on a device. No Maestro flows |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-17 · 2026-12-01 — v0.8 — The branch is in the filter, not on the screen
+
+- **Change:** the manager picks the branch in "Filter shifts", and it changes on Apply filters. The field above the roster (CL-16) is removed. One branch is still always selected.
+- **Reason:** user request, 2026-12-01.
+- **Affected area:** R23a – R23c, R24, R27, R28, S4a, S6. `ShiftFilter.branchId` (was `ShiftsState.branchId`), `activeCount(options)`, `ShiftFilterOptions.branchOf`, `ShiftsCubit` (`selectBranch` removed; `applyFilter`, `clearFilter`), `shifts_filter_sheet_widget.dart`, `shifts_screen.dart`, `shift_content_widget.dart`. No new strings, no API change.
+- **QA impact:** the branch tests now go through the filter sheet; 32 tests. Rendered headless (EN / AR). Not checked on a device.
+- **Decisions:**
+  - Reset and Clear filters go back to the first branch (they kept it in CL-16).
+  - A branch other than the first one adds 1 to the badge, as the screen no longer shows it.
+
+---
+
+## CL-16 · 2026-12-01 — v0.7 — A manager always has one branch; no people filter
+
+- **Change:** a manager's roster is always of **one branch**, which they can change above the roster. The company · department · employee field is removed from the filter: a manager can't filter people.
+- **Reason:** user request, 2026-12-01.
+- **Affected area:** R5, R24, R26, R27, new R23a – R23e, S4 – S6, new S4a; Q10 closed, Q15 and Q16 new. `ShiftBranch`, `ShiftFilterOptions.branches`, `ShiftsState.branchId`, `ShiftsCubit.selectBranch`, `getDayRoster(branchId)` (replaces `includeTeam`, `departmentIds` and `employeeIds`), the sample data, `shifts_screen.dart`, `shift_content_widget.dart`, `shifts_filter_sheet_widget.dart`; 2 strings (`shiftBranch`, `shiftSelectBranch`) in English and Arabic.
+- **QA impact:** 18 more tests. Rendered headless (EN / AR). Not checked on a device.
+- **Decisions:**
+  - The branch is on the screen and not in the filter sheet, so it always shows and Reset can't clear it. The design has no branch field.
+  - The department choice goes too: in that field, picking a department picks its employees.
+  - It isn't remembered: the screen always opens on the manager's own branch.
+  - In the sample data, people no longer change branch every week.
 
 ---
 

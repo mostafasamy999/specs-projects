@@ -1,6 +1,6 @@
 # 004 Shifts — User scenarios and rules
 
-> **Doc v0.6 · 2026-11-29 · spec v0.6 · synced to changelog CL-15**
+> **Doc v0.8 · 2026-12-01 · spec v0.8 · synced to changelog CL-17**
 > What the feature must do. Where it goes in the code: [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md).
 > Rules marked **(Assumed)** are not confirmed yet; each one points to a question in [next-tasks-open-questions.md](next-tasks-open-questions.md).
 > **v0.6 numbers the rules again** for the calendar + roster design. Rule numbers in changelog entries before CL-15 refer to the v0.4 rules (tabs, period bar, day cards).
@@ -22,7 +22,8 @@
        person row ( initials, name, "You" tag, pill, department · branch )
      "On leave" card ( person row with the leave pill )
      or "Not assigned yet" banner / empty message / loading / error
-6- filter bottom sheet ( shift types, department · employee, Reset, Apply filters )
+6- filter bottom sheet ( manager only: "Branch" · New Cairo · chevron, or a lock with one branch; shift types, Reset, Apply filters )
+7- "Select branch" bottom sheet, over the filter ( manager only: one choice, Select )
 ```
 
 ## 2. Rules
@@ -35,7 +36,7 @@
 | R2 | #ShiftsScreen also opens when the user taps a **shift event** in the #HomeScreen calendar, with that day selected (its week in the week view). **Not built** (Q2). | The user tapped their own shift for that day. |
 | R3 | Every user sees their own calendar and their own row in the roster. **(Assumed, Q1)** | Every employee has shifts. |
 | R4 | The rest of the team is in the roster only when the user has the shift-team ESS permission (id TBD, Q9). Without it the roster has only the user's own row. **Stand-in:** `canSeeTeam: true` is hard-coded. | Managers only. |
-| R5 | The team is **everyone under the manager in the hierarchy**: direct reports and their reports, down to the bottom. | Answer 6 (v0.2). |
+| R5 | The team is **everyone under the manager in the hierarchy** (direct reports and their reports, down to the bottom) **in the selected branch** (R23a). | Answer 6 (v0.2); user request, 2026-12-01. |
 
 ### Calendar
 
@@ -65,15 +66,25 @@
 | R22 | Rows are read only, no tap action. **(Assumed, Q6)** | Activities and requests were removed (CL-15). |
 | R23 | A day of a week the admin hasn't assigned shows a "Not assigned yet" banner in place of the roster. | Must not look like a day off. |
 
+### Branch (manager only)
+
+| # | Rule | Why |
+|---|---|---|
+| R23a | **Exactly one branch is always selected**. It is **in the filter sheet, not on the screen** (CL-17). It starts on the manager's **own** branch, else the first one. The roster loads only once there is a branch, and there is no roster of all the branches. If the branches can't load, the roster shows the error, and Retry loads both. | User request, 2026-12-01 (CL-16). |
+| R23b | The manager can **change** it in "Filter shifts": the branch field opens "Select branch", one choice, and it changes on **Apply filters**, with the shift types. Closing the picker, or Select with the branch unticked, keeps the current one. With only one branch the field is locked. | User request, 2026-12-01 (CL-17). |
+| R23c | Changing it keeps the day. It stays when the day or the week changes, and on pull to refresh. **Reset and Clear filters go back to the first branch** (R23a), never to none. The next time the screen opens, it starts as in R23a. | A Reset that skips a field of its sheet looks broken. |
+| R23d | A person is in the roster of the branch **of their shift that day**; someone on leave, of their usual branch. **The same goes for the manager**: not in the roster of another branch (the calendar still shows their shifts). **(Assumed, Q15)** | A row must not be under another branch. |
+| R23e | A manager with **no branch** sees only themselves and no field, like an employee. **(Assumed, Q16)** | Never the whole team. |
+
 ### Filter
 
 | # | Rule | Why |
 |---|---|---|
-| R24 | The filter icon opens "Filter shifts": **shift types** as chips (several at once, tap again to clear) and, for a manager, **one company · department · employee field** that opens the shared Activities tree picker. Header **Reset**, then **Apply filters**. Nothing changes until Apply. | CL-12, CL-14. |
+| R24 | The filter icon opens "Filter shifts": for a manager, the **branch** (R23b); for everyone, **shift types** as chips (several at once, tap again to clear). **Nobody can filter by employee or department**, managers included. Header **Reset**, then **Apply filters**. Nothing changes until Apply. | User request, 2026-12-01 (CL-16); it replaces the people field of CL-12. |
 | R25 | **No date range.** The calendar picks the day. | Product owner, 2026-11-29 (CL-15): the date range in the filter repeated the calendar. |
-| R26 | Shift types keep only those groups in the roster; **"On leave" always stays**. The people field keeps a person when picked or under a picked department; both empty means everyone. The filter is sent to the API. | |
-| R27 | The badge counts one per shift type, plus one for the people field however many are picked. Reset brings it to 0. | |
-| R28 | When the roster is empty: "No one works on this day." With a filter on: "No employees match these filters." and a **Clear filters** link. | |
+| R26 | Shift types keep only those groups in the roster; **"On leave" always stays**. The filter and the branch are sent to the API. | |
+| R27 | The badge counts one per shift type, plus one for a **branch other than the first one** (R23a). Reset brings it to 0. | The branch isn't on the screen: the badge says it changed. |
+| R28 | When the roster is empty: "No one works on this day." With a filter on (the badge isn't 0): "No employees match these filters." and a **Clear filters** link. | |
 
 ### States
 
@@ -90,10 +101,12 @@
 
 **S3. Next week not assigned.** Ahmed taps the next arrow twice. Those days are grey; he taps one and sees "Not assigned yet".
 
-**S4. Manager checks today.** Sara opens Shifts. The morning card reads "5 people · 1 missing · 1 late": Sara first, then the missing person, then the late one ("Late 18m"), then the rest. Then the evening and night cards, then "On leave" with "Annual · to 2 Dec".
+**S4. Manager checks today.** Sara opens Shifts. The branch is hers, New Cairo. The morning card reads "5 people · 1 missing · 1 late": Sara first, then the missing person, then the late one ("Late 18m"), then the rest. Then the evening and night cards, then "On leave" with "Annual · to 2 Dec". Everyone is in New Cairo.
 
-**S5. Manager filters.** Sara picks the shift type "Evening" and the department "Sales", and taps Apply filters. The badge shows 2. The roster shows only the evening card with Sales people, and "On leave". Her calendar doesn't change.
+**S4a. Manager changes the branch.** Sara opens the filter, taps the branch, picks Nasr City, taps Select, then Apply filters. The badge shows 1, and the roster is Nasr City's, without Sara. She taps tomorrow: still Nasr City. She opens the filter, taps Reset, then Apply filters: New Cairo again, with no badge.
 
-**S6. Nothing matches.** On a day where no Sales employee works evening, the roster reads "No employees match these filters." Sara taps Clear filters: the full roster comes back.
+**S5. Manager filters.** Sara picks the shift type "Evening" and taps Apply filters. The badge shows 1. The roster shows only the evening card of her branch, and "On leave". Her calendar and the branch don't change. There is nowhere to pick people.
+
+**S6. Nothing matches.** On a day where nobody in the branch works evening or is on leave, the roster reads "No employees match these filters." Sara taps Clear filters: the full roster of her own branch comes back.
 
 **S7. From the Home calendar (not built).** Ahmed taps Thursday's shift event on Home. Shifts opens with Thursday selected and its roster shown.

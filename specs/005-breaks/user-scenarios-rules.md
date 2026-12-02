@@ -1,6 +1,6 @@
 # 005 Breaks — User scenarios and rules
 
-> **Doc v0.1 · 2026-11-29 · spec v0.1 · synced to changelog CL-1**
+> **Doc v0.4 · 2026-12-01 · spec v0.4 · synced to changelog CL-5**
 > What the feature must do. Where it is in the code: [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md).
 > Rules marked **(Assumed)** are not confirmed yet; each one points to a question in [next-tasks-open-questions.md](next-tasks-open-questions.md).
 
@@ -17,11 +17,16 @@ Break button states
    green "Taken"           no break left and at least one taken
    spinner "Starting…" / "Ending…"
 
-Break menu ( bottom sheet, opened by a tap on the button )
+Break menu ( bottom sheet, opened by a tap on the button; scrolls when too tall )
+header ( one break, R11a )
+   icon · "Break" · "Fixed · 13:00 – 13:30" / "Flexible · 15 min · 15:00 – 18:00" · pill "Not started" / "On break" / "Taken"
+   "Starts at 13:00 · 30 min" / "Take 15 min any time from 15:00 to 18:00" / "Started 13:05 · return by 13:30" / "Break taken 13:05 – 13:28"
+   "Punch required" + Location, Wi-Fi, Face   |   "Punch" + "No punch needed"
 1- Start break     sub: "Punch: Location, Wi-Fi, Face" / "No punch needed" / "Opens at 15:00" / "Not available now"
 2- End break       sub: "Started 13:05 · return by 13:35" / "No break in progress"
 3- Team break status ( manager only )   sub: "Team on break · 2 of 5 · 1 overrun"
    ( a row that can't be used now is faded and does nothing )
+4- "Today's timeline" ( R11b ): Check In 09:59 · Break started 13:05 · Break ended 13:28 · Check Out 17:16, only what happened
 
 Toast ( dark card above the bar ): "Break started · 13:05", "Break ended · 13:31",
    "Break time opens at 15:00", "Break time ended at 18:00", "Break already taken today · long-press for more" (to fix, no long press), error "Couldn't update your break. Try again."
@@ -40,7 +45,7 @@ Toast ( dark card above the bar ): "Break started · 13:05", "Break ended · 13:
 |---|---|---|
 | R1 | The Break button is in the Check in / Check out bar on #HomeScreen, after Check out. It shows only when today's rule says so (`isShown`); otherwise the bar is as before. | HR turns breaks on per employee. |
 | R2 | The break data loads **once** when Home first shows, and again when the user taps the Home tab again or the app comes back from the background. | Same as the rest of Home. |
-| R3 | A tap on the button opens the **break menu** (R11). | Product owner: the sheet shows only the three actions. |
+| R3 | A tap on the button opens the **break menu** (R11). | It was only the three actions (product owner, 2026-11-29); the header is back since CL-2. |
 | R4 | The button follows the clock: when a break time opens or closes, it changes **without a reload**. | The user must not see "Break" active after its time. |
 
 ### Allowances
@@ -58,7 +63,9 @@ Toast ( dark card above the bar ): "Break started · 13:05", "Break ended · 13:
 
 | # | Rule | Why |
 |---|---|---|
-| R11 | The menu has **Start break**, **End break** and, for a manager, **Team break status**. A row that can't be used now is faded and does nothing. Each row keeps a grey line under it saying why or what (layout above). | Product owner: only three actions, keep the lines. |
+| R11 | The menu has **Start break**, **End break** and, for a manager, **Team break status**. A row that can't be used now is faded and does nothing. Each row keeps a grey line under it saying why or what (layout above). | Product owner: keep the lines. |
+| R11a | Above the rows, a **header** shows one break: its type and time, status, a line about it, and the punch checks. The break is the one of R10, else **the last one that ended**. With neither (no breaks, or all missed) only the title and the punch show, so a missed break never reads "Not started" (Q7). A break with no time set shows no times, and no line before it starts. | User request, 2026-12-01 (CL-2). |
+| R11b | Under the rows, **Today's timeline** lists what the user did today, each with its time (HH:mm): **Check In**, **Break started** and **Break ended** for every break, **Check Out**. **A step that hasn't happened is hidden** (so are breaks not started or missed); with none, the whole section is. The order is **by time**, as breaks don't depend on check in (R9); in the same minute: check in, each break's start then end, check out. The check in and check out are Home's (the bar's), with no date: each is **its last time before now** (up to an hour ahead, for a slow phone clock), so night shifts and a second check in are in order. A text that isn't a time shows as it is: check in first, check out last. | User request, 2026-12-01 (CL-4). |
 | R12 | **Start break** works only when the break is not started, **inside its window**, and no other break is in progress. | |
 | R13 | Start before the window: toast "Break time opens at 15:00". After the last window with a break not taken: "Break time ended at 18:00". With every break taken: "Break already taken today". | The user knows why nothing happened. |
 | R14 | **End break** works only after Start break, and **still works after the window or the due time**, so a late break can always end. | |
@@ -87,6 +94,10 @@ Toast ( dark card above the bar ): "Break started · 13:05", "Break ended · 13:
 **S1. Fixed break.** Ahmed's fixed break is 13:00 – 13:30. At 12:50 the button is grey; he taps it, the menu's Start row is faded with "Opens at 13:00". At 13:00 the button turns amber without a reload. At 13:05 he taps Start break: toast "Break started · 13:05", button "End · 13:30". At 13:28 he taps End break: toast "Break ended · 13:28".
 
 **S2. Flexible break.** Ahmed's flexible break is 15 min between 15:00 and 18:00. He starts it at 16:10: button "End · 16:25".
+
+**S2a. Header.** At 14:00, with his fixed break taken, Ahmed opens the menu. The header is about the next one: "Flexible · 15 min · 15:00 – 18:00", "Not started", "Take 15 min any time from 15:00 to 18:00". Once he has taken both it reads "Taken" and "Break taken 16:10 – 16:24".
+
+**S2b. Timeline.** Ahmed checked in at 09:59 and is on a break since 13:05: the timeline reads Check In 09:59, Break started 13:05. At the end of the day it also has Break ended 13:28 and Check Out 17:16. The break he didn't take isn't there. On a night shift it reads Check In 22:00, Break started 00:10, Break ended 00:25, Check Out 06:00.
 
 **S3. Late back.** Ahmed forgets to end his 13:00 – 13:30 break. At 13:50 End break still works. (The overrun violation is the server's, 006.)
 
