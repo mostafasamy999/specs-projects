@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>صحيح الأذكار — Interactive HTML Prototype Studio (Specs 001–005)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Prototype Studio Bar -->
+  <header class="studio-header">
+    <div class="studio-brand">
+      <div class="studio-logo">🕌</div>
+      <div>
+        <h1>صحيح الأذكار (Sahih Azkar) — HTML Prototype Studio</h1>
+        <p>Specs 001–005 • Azkar / Hajj / Omra / Salawat / Mesbaha • Books • Unified Search • Prayer Times • Hijri Calendar</p>
+      </div>
+    </div>
+
+    <div class="studio-quick-scenarios">
+      <button class="scenario-pill" data-scenario="splash">✨ البداية (Splash)</button>
+      <button class="scenario-pill" data-scenario="home">🏠 الرئيسية</button>
+      <button class="scenario-pill" data-scenario="moshaf">📖 الحواشي والمصحف</button>
+      <button class="scenario-pill" data-scenario="books_with_vol">📚 كتب بمجلدات</button>
+      <button class="scenario-pill" data-scenario="books_no_vol">⚡ كتب بدون مجلدات</button>
+      <button class="scenario-pill" data-scenario="unified_search">🔍 البحث الشامل</button>
+      <button class="scenario-pill" data-scenario="prayer_drift">🕰️ محاكاة خطأ الساعة/الصيفي</button>
+      <button class="scenario-pill" data-scenario="calendar_hajj">📅 التقويم (ذو الحجة)</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace: Interactive Phone Simulator + Architecture & Lab Companion -->
+  <main class="studio-workspace">
+    <!-- Left / Right Sticky Mobile Phone Frame -->
+    <section class="phone-stage" aria-label="Interactive Mobile App Prototype">
+      <div class="phone-device">
+        <div class="phone-screen" id="phoneScreen"></div>
+      </div>
+      <div class="phone-route-bar">
+        <span style="color:var(--studio-muted);font-weight:700;">Route:</span>
+        <span class="route-code" id="phoneRouteLabel">CategoryScreen()</span>
+        <button class="sim-btn" data-action="go-home" style="padding:3px 8px;font-size:11px;">الرئيسية</button>
+      </div>
+    </section>
+
+    <!-- Companion Technical Blueprint & Interactive Labs -->
+    <section class="inspector-panel" aria-label="Architecture and Interactive Labs">
+      <nav class="inspector-tabs">
+        <button class="inspector-tab active" data-tab="overview">🧭 السيناريوهات والمعمارية</button>
+        <button class="inspector-tab" data-tab="data">🗂️ نموذج البيانات والتقسيم</button>
+        <button class="inspector-tab" data-tab="strings">✍️ معالجة النصوص والمصحف</button>
+        <button class="inspector-tab" data-tab="simulator">🎛️ محاكي المواقيت والتقويم</button>
+      </nav>
+      <div class="inspector-body" id="inspectorBody"></div>
+    </section>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="engines.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
