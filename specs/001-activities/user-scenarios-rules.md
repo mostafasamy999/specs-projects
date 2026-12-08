@@ -8,7 +8,7 @@
 
 ## Words used in this file
 
-- **Activity:** a Visit or a Task. A **Visit** happens at a place and has a category, a repeat pattern (execution type), a location, and optionally a contact and check-in/out. A **Task** has none of these.
+- **Activity:** a Visit or a Task. A **Visit** happens at a place and has a category, a repeat pattern (execution type), and optionally a location, a contact and check-in/out. A **Task** has none of these.
 - **Occurrence:** one scheduled instance of an activity assigned to one person. The normal list and the **Detail** screen show occurrences.
 - **Main (master) activity:** the activity itself, which may have many occurrences. The **Main** list and the **Master** screen show these.
 - **Open status:** Pending or In progress. **Closed status:** Cancelled, Completed or Rejected. (Partially completed is neither open nor closed.)
@@ -177,9 +177,9 @@
 - **Rules:** Visit-only fields are category, execution type, repeat days, location and contact. When editing, the type is locked.
 
 ### SC-20 Fill the form
-- **Fields:** title · start and end date-time · priority (optional) · private toggle · departments/employees · description (optional) · attachments (optional) · Visits only: category → execution type → week days (weekly) or month days (monthly) → location on a map → contact (optional).
+- **Fields:** title · start and end date-time · priority (optional) · private toggle · departments/employees · description (optional) · attachments (optional) · Visits only: category → execution type → week days (weekly) or month days (monthly) → location on a map (optional) → contact (optional).
 - **Rules:**
-  - **Required:** title. Both dates. People (or, if private, the department). Visits also need category, execution type, location, and days when the type is weekly or monthly.
+  - **Required:** title. Both dates. People (or, if private, the department). Visits also need category, execution type, and days when the type is weekly or monthly. A visit's location is optional.
   - The end can't be before the start. Moving the start past the end clears the end.
   - Execution types offered depend on the category. Changing category drops an execution type the new category doesn't offer.
   - Changing the execution type clears picked week/month days. Week days run Saturday → Friday. Month days are 1–31.
