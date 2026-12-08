@@ -1,20 +1,27 @@
 # 002 Print Logs — Next tasks and open questions (HIGH-LEVEL)
 
-> **Doc v1.1 · 2026-10-29 · synced to changelog CL-5**
+> **Doc v1.2 · 2026-12-08 · synced to changelog CL-8**
 
 ## 1. Next tasks
 
-1. **Check transaction IDs and lifecycle entries on a device.** Run a dev build, press home, reopen, then close the app. Pull `PrintLogsFile.txt` and `Buffer.txt` (see [user-scenarios-rules.md](user-scenarios-rules.md) §3). Check that the IDs go up with no gaps, including across the restart, and that `grep "[LIFECYCLE]"` shows the S5 sequence.
-2. **Commit** the CL-5 lifecycle change on `feature/report_issue` (`app_lifecycle_logger.dart`, `init_app.dart`, `app_lifecycle_logger_test.dart`). CL-1 to CL-4 are already in `292d9199`.
-3. **Attach the file to the issue report** once the report API is wired (`SendReportIssueUseCase` is a stub). Blocked on Q2.
-4. **View / share / clear from the app** (for example from the API logs screen), so testers don't need `adb`. Needs Q1.
+1. **Give each upload its own temporary file.** All uploads write the masked copy to `print_logs/upload/PrintLogsFile.txt`, so two at once can break each other (tech §6). Fix: write to `print_logs/upload/<time>/PrintLogsFile.txt` and delete that folder at the end. The backend still receives `PrintLogsFile.txt`.
+2. **Stop the double uploads.** A login failure uploads from `LoginBloc` and again from its error dialog; a failed report-issue send uploads again from its failure result dialog (S6, S10). Suggested fix: skip `uploadLogsForErrorDialog` on the login and report-issue routes, since those flows upload on their own.
+3. **Match English keywords at the start of a word.** `format` matches "Information" and `server` matches "Sending to server". Suggested fix: `\bformat`, `\bfail` and so on for English keys only (`\b` doesn't work on Arabic letters). The Arabic keys were checked against all app texts and only matched real errors.
+4. **Unit tests for the new uploads.** `matchErrorDialogKey` (both languages, diacritics, no-match cases), the one-at-a-time guard, and that the login and dialog uploads never call `PrintLogStore.clear()`.
+5. **Fix the 3 lifecycle tests.** Capture prints again in `test/core/app_lifecycle_logger_test.dart` (app commit `229a3af8` removed the capture), or give `AppLifecycleLogger` back an injectable print function.
+6. **Check on a device.** Log in with a wrong password, then a right one, with password and with biometrics; open an error dialog in Arabic and in English; send a report. Confirm with the backend that each upload arrives with the right tag, title, description and a masked `PrintLogsFile.txt`, and that the app doesn't lag.
+7. **Check transaction IDs and lifecycle entries on a device** (from v1.1). Pull `PrintLogsFile.txt` and `Buffer.txt` ([user-scenarios-rules.md](user-scenarios-rules.md) §3) and check the IDs have no gaps across a restart and `grep "[LIFECYCLE]"` shows the S5 sequence.
+8. **Decide on SnackBars and toasts** ([user-scenarios-rules.md](user-scenarios-rules.md) §4). The toast in `network_exceptions_interceptor.dart` shows network errors and may be worth hooking.
 
 ## 2. Open questions
 
-| # | Question | To | Why it matters |
-|---|---|---|---|
-| Q1 | Should testers and users see or share the print file from inside the app? Who may see it (debug builds only)? | Product | Decides task 4, and whether release users can export logs. |
-| Q2 | Does the report issue API accept a log file? What is its size limit? | Backend | Decides task 3, and whether the whole file or only its last part is sent. |
-| Q3 | Should `PrintLogsFile.txt` have a size cap instead of being unlimited (it's trimmed only on a write failure)? | Product | An unlimited file can use a lot of storage on long-running installs. |
-| Q4 | Should the files be cleared on logout, or when another user signs in on the same device? | Product / security | The prints are sanitized but may still contain personal data. |
-| Q5 | Should the buffer be moved into `PrintLogsFile.txt` when the app goes to the background (`paused`)? Today it's moved on the next launch. | Product | The newest prints would be in the big file sooner if the app is killed. |
+| # | Question | To | Why it matters | Status |
+|---|---|---|---|---|
+| Q1 | Should testers and users see or share the print file from inside the app? Who may see it? | Product | Release users can't reach the file. | Partly done in code: the More screen's debug section saves and shares the files for the debug user only (`ShowDebugData`). Release users: open. |
+| Q2 | What is `SaveErrorLog`'s size limit for a `Files` part? | Backend | The file can be about 10 MB, and login now uploads it every time. | Open. The API accepts the file (in use since the report-issue upload). |
+| Q3 | Should `PrintLogsFile.txt` have a size cap? | Product | Storage on long-running installs. | Done in code: trimmed to the newest half over 10 MB (R8). The 10 MB value is not confirmed by Product. |
+| Q4 | Should the files be cleared on logout, or when another user signs in on the same device? | Product / security | The next user's uploads contain the previous user's prints. | Open |
+| Q5 | Should the buffer be moved into `PrintLogsFile.txt` when the app goes to the background? | Product | The newest prints would be in the big file sooner if the app is killed. | Open |
+| Q6 | Is it acceptable that uploads contain tokens and JWTs in full? Since app commit `382bfe96`, `LogSanitizer` and `LogPrivacyMasker` keep them, and the login upload is sent on every login. | Security / backend | Anyone who can read the uploaded logs could reuse a token until it expires. | Open |
+| Q7 | Does the backend need a separate `kind` for automatic uploads? All three send `kind: "reportIssue"`; only the `[tag]` in the title tells them apart. | Backend | Filtering and dashboards. | Open |
+| Q8 | Is a full upload on **every** login acceptable for user data and server storage, or should it be limited (failures only, once a day, last part of the file)? | Product / backend | Up to about 10 MB per login, and the login waits for it. | Open |

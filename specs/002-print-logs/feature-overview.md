@@ -1,41 +1,49 @@
 # 002 Print Logs — Feature overview (HIGH-LEVEL)
 
-> **Doc v1.1 · 2026-10-29 · spec v1.1 · synced to changelog CL-5**
+> **Doc v1.2 · 2026-12-08 · spec v1.2 · synced to changelog CL-8**
 
 ## What it is
 
-Every `printLog(...)` the app makes is now also saved to files on the device, not only shown in the console and sent to Crashlytics. Prints are collected in a small file, **Buffer.txt** (100 prints). Each time it fills, they move into an unlimited file, **PrintLogsFile.txt**, and the buffer starts again empty. Each saved print starts with a sequential transaction ID (`TX-000042`). When the user taps send on the report issue screen, the buffer is moved right away. Every app lifecycle change (foreground, background, closing) prints an obvious `[LIFECYCLE]` entry.
+Every `printLog(...)` the app makes is also saved to files on the device, not only shown in the console and sent to Crashlytics. Prints are collected in a small file, **Buffer.txt** (100 prints). Each time it fills, they move into the big file, **PrintLogsFile.txt** (trimmed to its newest half when it passes 10 MB), and the buffer starts again empty. Each saved print starts with a sequential transaction ID (`TX-000042`). Every app lifecycle change (foreground, background, closing) prints an obvious `[LIFECYCLE]` entry.
+
+A masked copy of `PrintLogsFile.txt` is uploaded to the backend (`SaveErrorLog`) in three cases. Each upload's title starts with a tag that says where it came from:
+
+| When | Tag | Clears the files? | Waits? |
+|---|---|---|---|
+| The user sends a report from the report issue screen | `[Manual_Uploaded_when_reporting_issue]` | Yes, after a successful send | Yes |
+| A password or biometric login ends, success or failure | `[Auto_Uploaded_when_login]` | No | Yes, behind the login loader |
+| An error dialog is shown (error keyword in Arabic or English, or a failure result dialog) | `[Auto_Uploaded_when_error_dialog]` | No | No, runs in the background |
 
 ## Why
 
 - Console output is gone once the app closes, and Crashlytics only keeps a short log and only for errors. Support and QA need the full history of what the app did before a problem happened.
-- A small buffer keeps writes cheap. The big file keeps everything.
+- A small buffer keeps writes cheap. The big file keeps the history.
 - The transaction ID gives every line an order and a reference ("see TX-001204") that survives app restarts.
-- Lifecycle entries show when the user left, came back or closed the app, right between the other prints, so a problem can be tied to "it happened after coming back from the background".
-- Moving the buffer on report-issue submit makes the big file complete at the moment a user reports a problem, so it can be sent with the report later.
+- Lifecycle entries show when the user left, came back or closed the app, right between the other prints.
+- Uploading on login and on error dialogs gives support the logs of a failure without waiting for the user to report it. The tag and the dialog text say what the user saw.
 
 ## Scope
 
 **In scope**
 - Two files per app install: `Buffer.txt` and `PrintLogsFile.txt`, in `<app documents>/print_logs/`
-- Moving the buffer into the big file every 100 prints, and on report-issue submit
-- When writing to the big file fails: delete its oldest half and try again
+- Moving the buffer into the big file every 100 prints, and before every upload
+- Trimming the big file to its newest half when a move takes it over 10 MB, or when writing to it fails
 - No print lost or reordered while the files are being moved or trimmed
 - Sequential transaction ID on every saved print, continuing after a restart
-- The same secret hiding as Crashlytics (`LogSanitizer`): tokens and passwords never reach the files
-- Web: the same logic in memory, for the open tab only
-- An obvious, searchable `[LIFECYCLE]` print on every app lifecycle change and at start (not on web: the web entry points don't call `initApp`)
+- The same secret hiding as Crashlytics (`LogSanitizer`) when saving, and `LogPrivacyMasker` on the uploaded copy (passwords, OTPs, keys, salary and amount values). Tokens and JWTs are **not** hidden ([Q6](next-tasks-open-questions.md))
+- An obvious, searchable `[LIFECYCLE]` print on every app lifecycle change and at start (not on web)
+- Uploading the masked copy on report-issue send, on login and on error dialogs, with a tag in the title
+- Web: the same file logic in memory, for the open tab only
 
 **Out of scope (for now)**
-- A screen to view, share or export the files ([next tasks](next-tasks-open-questions.md) #1)
-- Sending the file with the issue report. The report API isn't wired yet (`SendReportIssueUseCase` is a stub)
-- Changing what Crashlytics or the API log store (`ApiLogStore`) records
+- Error messages shown in a screen's own `AlertDialog`, a SnackBar or a toast (not uploaded; the screens are listed in [user-scenarios-rules.md](user-scenarios-rules.md) §4)
+- Changing what Crashlytics or the API log store (`ApiLogStore` / `LogUploader`) records
 
 ## Status
 
-**Built and unit tested on `feature/report_issue` (CL-1 to CL-4 committed in app commit `292d9199`, CL-5 lifecycle prints uncommitted). 15 tests pass. Checked on a dev build device: both files are created and filled. Transaction IDs and lifecycle entries not yet checked on a device.**
+**Built on `testflight` @ `1f90b19f`. Report-issue upload, login upload and error-dialog upload are committed. 29 of 32 logging unit tests pass; the 3 lifecycle tests fail because the test no longer captures prints (not a code bug, see tech §5). Login and error-dialog uploads have no unit tests and have not been checked on a device. Three known problems in the uploads are listed in [next tasks](next-tasks-open-questions.md) #1–#3.**
 
-No backend API is involved, so this feature has no `api-contracts.md`. As agreed, there are no Maestro flows for it: the files are only reachable with `adb`, not from the screen.
+`SaveErrorLog` is described in [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md) §7. There is no separate `api-contracts.md`. As agreed, there are no Maestro flows: the files and the uploads aren't visible on screen.
 
 ## Where to look next
 
