@@ -285,7 +285,7 @@ Rules:
 - Create stays disabled until nothing is missing; tapping it with missing fields marks them and goes to the first one.
 - When editing, save is enabled only when something changed.
 
-Required: title, start and end dates, people (departments if private, otherwise employees). For a visit also: category, execution type, location, and the days for a weekly or monthly visit.
+Required: title, start and end dates, people (departments if private, otherwise employees). For a visit also: category, execution type, and the days for a weekly or monthly visit. A visit's location is optional.
 
 ## Activity details screen
 
