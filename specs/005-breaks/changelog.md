@@ -4,12 +4,38 @@
 
 | | |
 |---|---|
-| Spec version | **v0.6** |
-| Latest entry | **CL-7**: button, mini card and details sheet follow break2 |
-| App code | branch `feature/shift-break-violation`, CL-6 and CL-7 not committed. UI on the fake repository. API and punch not built |
-| QA | 63 tests: 62 pass; `break_cubit_test.dart` "the fixed break, then the flexible one later" fails on the date (expects tomorrow 13:30, gets today), also without CL-6. Nothing checked on a device. No Maestro flows |
+| Spec version | **v0.7** |
+| Latest entry | **CL-9**: no team list in the full details sheet |
+| App code | branch `feature/shift-break-violation`, CL-6 and CL-7 committed (`de79e7bc`), CL-8 and CL-9 not committed. UI on the fake repository. API and punch not built |
+| QA | 65 tests: 64 pass; `break_cubit_test.dart` "the fixed break, then the flexible one later" fails on the date (expects tomorrow 13:30, gets today), also without CL-6. Nothing checked on a device. No Maestro flows |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-9 · 2026-12-10 — v0.7 — No team list in the full details sheet
+
+- **Change:** the full details sheet no longer shows "TEAM BREAK STATUS", its "2 of 5 · 1 late" pill and the team rows. A manager still has "Open team page ›", which opens the team screen with the list. The half sheet's Team break status row and the mini card's are unchanged.
+- **Reason:** user request, 2026-12-10: the list repeats what "Open team page" just below it shows.
+- **Affected area:** layout, R11. `break_menu_sheet_widget.dart` (`_buildTeam` removed). No string or API change.
+- **QA impact:** `break_menu_sheet_test.dart` "full" now expects no "TEAM BREAK STATUS" and one "Open team page". Not checked on a device.
+- **Decisions:**
+  - The team count pill went with the list; the count is still on the half sheet's row and in the mini card.
+
+---
+
+## CL-8 · 2026-12-10 — v0.7 — The timeline comes from the timeline API
+
+- **Change:** "Today's timeline" in the details sheet no longer reads Home's check in / check out. A timeline API (check in, each break's start and end, check out) answers it, and `HomeBreakWidget` takes no parameters. The timeline loads with the break, after each Start / End, and after a check in / check out on Home.
+- **Reason:** user request, 2026-12-10: the widget must not depend on Home's check in / out; a timeline API will return check in, check out and the breaks.
+- **Affected area:** R2, R11b, tech §0, §1, §3, Q10, new Q11. New `remote_break_timeline_response.dart` (`RemoteDayStep`), `get_break_timeline_use_case.dart`, `BreaksRepository.getTimeline()`, `BreakState.timeline`; `FakeBreaksRepository` answers it from its `checkIn` / `checkOut` fields; `showBreakMenuSheet` and `HomeBreakWidget` lose `checkInTime` / `checkOutTime`; `check_in_out_widget.dart`, `home_screen.dart` (reload after a punch), DI. No string change. The API shape is a proposal.
+- **QA impact:** `home_break_timeline_test.dart` now changes the fake's check in / out and reloads, and checks the bar's own time is not used; 2 new mapping tests. Not checked on a device.
+- **Decisions:**
+  - The app keeps the API's order; `DayStep.timelineOf` stays only for the fake to order its answer.
+  - Times go through `DayStep.parseTime`, so ISO, "9:59 AM" and "17:16:21" all work until Q10 is answered.
+  - A failed timeline load keeps the last one; it shows no error.
+  - Built as its own call, not a field of today's breaks (Q11).
+  - The fake checks in at 09:00 by default, so the sample sheet has a timeline.
 
 ---
 
