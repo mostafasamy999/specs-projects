@@ -1,6 +1,6 @@
 # 005 Breaks — Current state: codebase, logic, tech (LOW-LEVEL)
 
-> **Doc v0.4 · 2026-12-01 · synced to changelog CL-5**
+> **Doc v0.6 · 2026-12-09 · synced to changelog CL-7**
 > Code in `~/StudioProjects/talentlink`, branch `feature/shift-break-violation`, 2026-11-29 (committed).
 > Audience: an AI or dev working on this feature cold. Rules (R1–R23): [user-scenarios-rules.md](user-scenarios-rules.md).
 
@@ -15,13 +15,13 @@ All paths are relative to `lib/src/`.
 | Repository + use cases | `domain/repositories/breaks/breaks_repository.dart`; `domain/usecase/breaks/`: `get_break_today_use_case.dart`, `start_break_use_case.dart` (`call(breakId)`), `end_break_use_case.dart` (`call(breakId)`), `get_team_breaks_use_case.dart` | |
 | Sample data | `data/repositories/breaks/fake_breaks_repository.dart` | **Lazy singleton** in `di/repository_injector.dart`, so a started break survives a Home rebuild. Default: a **fixed break 10:00 – 10:15** and a **flexible 15 min break within 14:00 – 16:00**, at the same times every day; outside them Start is off. `FakeBreaksRepository(breaks: [...])` takes other JSON. Start / end refuse a break in the wrong state |
 | Cubits | `presentation/blocs/breaks/break_cubit.dart` + `break_state.dart`; `team_breaks_cubit.dart` | §1 |
-| Home widgets | `presentation/screens/home/widgets/home_break_widget.dart` (`HomeBreakWidget`: listener, button, menu, toasts), `break_button_widget.dart`, `break_menu_sheet_widget.dart`, `break_menu_header_widget.dart` (R11a; texts and colours in `BreakUi.window`, `line`, `statusPill`, `checkIcon`), `break_menu_timeline_widget.dart` (R11b; what, order and time reading in `domain/entities/breaks/day_step.dart`: `DayStep.timelineOf`, `parseTime`. `CheckInOutWidget` passes Home's times to `HomeBreakWidget`. Don't use `formatAttendanceTime` for them: it ignores AM / PM) | `HomeBreakWidget` sits in `check_in_out_widget.dart` after Check out |
+| Home widgets | `presentation/screens/home/widgets/home_break_widget.dart` (`HomeBreakWidget`: listener, button, mini card, menu, toasts), `break_button_widget.dart`, `break_mini_card_widget.dart` (R11c; `showBreakMiniCard` = `showGeneralDialog` with a clear barrier, placed over the button by a `GlobalKey`; `BlocProvider.value` + `BlocBuilder` so it follows the cubit; also holds the shared `BreakActionButtonWidget`, `BreakTeamRowWidget`, `BreakLinkWidget`), `break_menu_sheet_widget.dart` (R11, the details sheet: `showBreakMenuSheet(cubit, checkInTime, checkOutTime, full)`, `enableDrag: false`, its own handle switches half / full; follows the cubit), `break_menu_header_widget.dart` also has `BreakPillWidget` and `BreakPunchChipsWidget`. Colours, pills and lines of break2 are in `BreakUi` (`pillOf`, `headerLine`, `cardSub`, `iconOf`, `busyLabel`), `break_menu_sheet_widget.dart`, `break_menu_header_widget.dart` (R11a; texts and colours in `BreakUi.window`, `line`, `statusPill`, `checkIcon`), `break_menu_timeline_widget.dart` (R11b; what, order and time reading in `domain/entities/breaks/day_step.dart`: `DayStep.timelineOf`, `parseTime`. `CheckInOutWidget` passes Home's times to `HomeBreakWidget`. Don't use `formatAttendanceTime` for them: it ignores AM / PM) | `HomeBreakWidget` sits in `check_in_out_widget.dart` after Check out |
 | Team screen | `presentation/screens/breaks/team_breaks_screen.dart`, `widgets/team_break_row_widget.dart`, `widgets/break_ui.dart` (colours, `time()`, punch summary) | Reuses the violations loading / error / empty widgets |
 | Toast | `presentation/widgets/app_toast_widget.dart` (`AppToast.show`) | Overlay toast; a new one replaces the old |
 | Provider | `presentation/screens/bottom_navigation_bar/bottom_navigation_bar_screen.dart` | `BreakCubit` is provided with the Home tab (`MultiBlocProvider`) |
 | Route | `config/routes/routes_manager.dart`: `Routes.teamBreaks` | |
 | Strings | `lib/l10n/intl_en.arb`, `intl_ar.arb` | `break*` keys |
-| Tests | `test/presentation/blocs/breaks/break_cubit_test.dart` (12); `test/presentation/screens/breaks/break_menu_sheet_test.dart` (16: header, timeline, sheet), `home_break_timeline_test.dart` (1: from the real bar); `test/domain/entities/breaks/day_step_test.dart` (26: time formats, order) | JSON mapping, windows, midnight, due, before the window, End before Start, fixed then flexible, missed window, end after the time, team |
+| Tests | `test/presentation/blocs/breaks/break_cubit_test.dart` (12); `test/presentation/screens/breaks/break_menu_sheet_test.dart` (16: header, timeline, sheet), `home_break_timeline_test.dart` (1: from the real bar, via "See details"), `break_mini_card_test.dart` (6: opens, start / end with spinner and toast, spinner inside the card, reason when not open, See details, tap outside); `test/domain/entities/breaks/day_step_test.dart` (26: time formats, order) | JSON mapping, windows, midnight, due, before the window, End before Start, fixed then flexible, missed window, end after the time, team |
 
 **Stand-ins to remove:**
 - `init(canSeeTeam: true)` in `home_break_widget.dart`: use the team permission (Q4).
@@ -46,7 +46,9 @@ All paths are relative to `lib/src/`.
 
 **BreakState getters:** `active` (R10), `canStart` (active not started and open), `canEnd` (on break), `isShown`, `windowOf(b)`, `teamAwayCount`, `teamOverrunCount`.
 
-**HomeBreakWidget:** `BlocConsumer` → `BreakButtonWidget`; on tap opens `showBreakMenuSheet` and runs `start()` / `end()` / pushes `Routes.teamBreaks`. The toast sits 12 px above the bar (`_toastBottom`).
+**HomeBreakWidget:** `BlocConsumer` → `BreakButtonWidget`; on tap opens `showBreakMiniCard`, which resolves to start → `start()`, end → `end()`, team → push `Routes.teamBreaks`, details → `showBreakMenuSheet`, which resolves the same way.
+
+**Late back (R11d):** `BreakState.lateMinutes` / `isLate`. The cubit's `_watchLate()` (called from `_watchWindows()`) sets it from the break in progress' `due` and sets a timer for the due time, then each next minute; `close()` cancels it. A grey Start in the card also calls `start()`, which only raises the reason notice. The toast sits 12 px above the bar (`_toastBottom`).
 
 ## 2. Window maths (`BreakAllowance`)
 

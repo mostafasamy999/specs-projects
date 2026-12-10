@@ -1,15 +1,48 @@
 # 005 Breaks: Changelog
 
-## Latest status (2026-12-01)
+## Latest status (2026-12-09)
 
 | | |
 |---|---|
-| Spec version | **v0.4** |
-| Latest entry | **CL-5**: sample breaks at set times |
-| App code | branch `feature/shift-break-violation`, committed except CL-5. UI on the fake repository. API and punch not built |
-| QA | 55 tests pass (`break_cubit_test.dart` 12, `break_menu_sheet_test.dart` 16, `home_break_timeline_test.dart` 1, `day_step_test.dart` 26). The menu was rendered headless for CL-4 (EN / AR). Nothing checked on a device. No Maestro flows |
+| Spec version | **v0.6** |
+| Latest entry | **CL-7**: button, mini card and details sheet follow break2 |
+| App code | branch `feature/shift-break-violation`, CL-6 and CL-7 not committed. UI on the fake repository. API and punch not built |
+| QA | 63 tests: 62 pass; `break_cubit_test.dart` "the fixed break, then the flexible one later" fails on the date (expects tomorrow 13:30, gets today), also without CL-6. Nothing checked on a device. No Maestro flows |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-7 · 2026-12-09 — v0.6 — Button, mini card and details sheet follow break2
+
+- **Change:**
+  - **Button:** 106 wide, the break2 colours; grey with the next opening time under "Break"; amber ring on break; new red "End · +12" with a red ring once late.
+  - **Mini card:** pills "Open now" (blue) and "Late back" (red), line "Open now · until 13:30" / "was due 13:30", the Team break status row, "Checking Location, Wi-Fi, Face…" while starting.
+  - **Details sheet:** replaces the three-row menu. It has a handle and two heights; at full it adds the punch, "Today's breaks" (a card per break) and the team list. "See details" opens it at full height.
+  - **Toasts:** "Break started · 13:05 · back by 13:30"; "Break ended · 13:42 · 12 min late" when late.
+  - The team pill says "1 late" instead of "1 overrun".
+- **Reason:** user request, 2026-12-09: follow `preview-talentlink/feature/break2.html`, and keep to its button design.
+- **Affected area:** layout, R3, R11, R11c, new R11d, toasts. `break_button_widget.dart`, `break_mini_card_widget.dart`, `break_menu_sheet_widget.dart` (rewritten), `break_menu_header_widget.dart`, `home_break_widget.dart`, `break_ui.dart`, `break_cubit.dart` / `break_state.dart` (`lateMinutes`), `team_break_row_widget.dart` (the pill wraps with large text instead of overflowing). 18 new strings in English and Arabic; `breakStarted` gets a `due` placeholder. No API change.
+- **QA impact:** `break_menu_sheet_test.dart`'s sheet tests rewritten for the new sheet (5); 2 new mini card tests (team row, grey button with the time, late). Rendered headless (EN): button, card open / late, sheet full. Not checked on a device or in Arabic.
+- **Decisions:**
+  - The button keeps the bar's 50 px height (break2 is 60 px with taller Check in / out); its content scales down to fit.
+  - The green "Taken" button stays for a day with every break taken; break2 has no such state.
+  - A break whose time passed without a start is "Missed" (grey) in "Today's breaks" (Q7 still open).
+  - The timeline keeps its current look; break2's is plainer.
+  - The removed debug `print`s in `break_button_widget.dart` are not put back.
+
+---
+
+## CL-6 · 2026-12-09 — v0.5 — The Break mini card (design A6c)
+
+- **Change:** a tap on the Break button opens a small card just above it instead of the menu: the current break's header (no punch), one button (Start break / End break / grey Start break / spinner) and "See details", which opens the menu as before. Start / End close the card; the button shows "Starting…" / "Ending…" and a toast tells how it went.
+- **Reason:** user request, 2026-12-09: design A6c "Mini card + details" picked from the shortlist in `preview-talentlink/feature/break.html`.
+- **Affected area:** R3, new R11c, layout. New `break_mini_card_widget.dart`; `home_break_widget.dart` (tap → card, a `GlobalKey` on the button); `break_menu_header_widget.dart` (`showPunch`, default on); new string `breakSeeDetails` (English and Arabic). Cubit, repository and menu unchanged. No API change.
+- **QA impact:** 6 new tests (`break_mini_card_test.dart`); `home_break_timeline_test.dart` now opens the menu through "See details". Not checked on a device: check the card's place and arrow in English and Arabic, and on a small phone.
+- **Decisions:**
+  - A grey Start still closes the card and calls `start()`, which shows the reason toast, so the reason isn't hidden behind the card.
+  - End is red once past the due time (design "late"); there is no "Late back" pill yet.
+  - The punch chips stay in the menu only, as in the design.
 
 ---
 

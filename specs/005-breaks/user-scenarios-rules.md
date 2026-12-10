@@ -1,6 +1,6 @@
 # 005 Breaks — User scenarios and rules
 
-> **Doc v0.4 · 2026-12-01 · spec v0.4 · synced to changelog CL-5**
+> **Doc v0.6 · 2026-12-09 · spec v0.6 · synced to changelog CL-7**
 > What the feature must do. Where it is in the code: [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md).
 > Rules marked **(Assumed)** are not confirmed yet; each one points to a question in [next-tasks-open-questions.md](next-tasks-open-questions.md).
 
@@ -10,25 +10,36 @@
 #HomeScreen, Check in / Check out bar
 1- [ Check in ] [ Check out ] [ Break ]        ( Break only when the rule shows it )
 
-Break button states
-   grey "Break"            outside every break time
-   amber outline "Break"   a break can start now
-   solid amber "End · 13:35"   on break, 13:35 = time to be back
-   green "Taken"           no break left and at least one taken
-   spinner "Starting…" / "Ending…"
+Break button states ( break2 design: 106 wide, as tall as Check in / Check out )
+   grey "Break" + "13:00"      outside every break time; the small line is when the next one opens
+   amber outline "Break"       a break can start now
+   solid amber "End · 13:30"   on break, 13:30 = time to be back ( amber ring )
+   red "End · +12"             on break and 12 min late ( red ring; counts up every minute )
+   green "Taken"               no break left and at least one taken ( not in break2 )
+   grey spinner "Starting…" / "Ending…"
 
-Break menu ( bottom sheet, opened by a tap on the button; scrolls when too tall )
-header ( one break, R11a )
-   icon · "Break" · "Fixed · 13:00 – 13:30" / "Flexible · 15 min · 15:00 – 18:00" · pill "Not started" / "On break" / "Taken"
-   "Starts at 13:00 · 30 min" / "Take 15 min any time from 15:00 to 18:00" / "Started 13:05 · return by 13:30" / "Break taken 13:05 – 13:28"
-   "Punch required" + Location, Wi-Fi, Face   |   "Punch" + "No punch needed"
-1- Start break     sub: "Punch: Location, Wi-Fi, Face" / "No punch needed" / "Opens at 15:00" / "Not available now"
-2- End break       sub: "Started 13:05 · return by 13:35" / "No break in progress"
-3- Team break status ( manager only )   sub: "Team on break · 2 of 5 · 1 overrun"
-   ( a row that can't be used now is faded and does nothing )
-4- "Today's timeline" ( R11b ): Check In 09:59 · Break started 13:05 · Break ended 13:28 · Check Out 17:16, only what happened
+Break mini card ( break2 design, R11c: a card just above the button, arrow pointing at it; a tap outside closes it )
+   header ( R11a, small icon, no punch ): icon · "Break" · "Fixed · 13:00 – 13:30" · pill
+      pill: "Not started" grey / "Open now" blue / "On break" amber / "Late back" red / "Taken" green
+      line: "Starts at 13:00 · 30 min" / "Open now · until 13:30" / "Started 13:05 · return by 13:30" / "Started 13:05 · was due 13:30"
+   one button: red "Start break" (break time open) / grey "Start break" (not open: a tap shows why)
+              / amber "End break" (on break; red once late) / dark spinner "Checking Location, Wi-Fi, Face…" / "Ending…"
+   Team break status ( manager ) "Team on break · 2 of 5 · 1 late" ›
+   "See details ›"  → the details sheet below, at full height
 
-Toast ( dark card above the bar ): "Break started · 13:05", "Break ended · 13:31",
+Break details sheet ( bottom sheet with a handle: tap it to switch height, drag up = full, drag down = half / close )
+   header ( big icon, no punch )
+   one big button as in the card; under it "Punch: Location, Wi-Fi, Face" before a start, or why Start is off ("Opens at 13:00" / "Not available now")
+   half: Team break status row ( manager ) + "Drag up: all breaks, timeline and team"
+   full: "Punch required" + Location, Wi-Fi, Face
+         "Today's breaks": a card per break ( the current one amber ), sub + pill:
+            "Opens at 13:00" Not started ( or "Later" for a later one ) / "Start any time until 13:30" Open now /
+            "Back by 13:30" On break / "Was due 13:30 · 12 min late" Late back / "Taken 13:05 – 13:28" Taken /
+            "Break time ended at 13:30" Missed
+         "Today's timeline" ( R11b ): Check In 09:59 · Break started 13:05 · Break ended 13:28 · Check Out 17:16, only what happened
+         "TEAM BREAK STATUS" + pill "2 of 5 · 1 late", the team rows, "Open team page ›" ( manager )
+
+Toast ( dark card above the bar ): "Break started · 13:05 · back by 13:30", "Break ended · 13:28", "Break ended · 13:42 · 12 min late",
    "Break time opens at 15:00", "Break time ended at 18:00", "Break already taken today · long-press for more" (to fix, no long press), error "Couldn't update your break. Try again."
 
 #TeamBreaksScreen ( manager )
@@ -45,7 +56,7 @@ Toast ( dark card above the bar ): "Break started · 13:05", "Break ended · 13:
 |---|---|---|
 | R1 | The Break button is in the Check in / Check out bar on #HomeScreen, after Check out. It shows only when today's rule says so (`isShown`); otherwise the bar is as before. | HR turns breaks on per employee. |
 | R2 | The break data loads **once** when Home first shows, and again when the user taps the Home tab again or the app comes back from the background. | Same as the rest of Home. |
-| R3 | A tap on the button opens the **break menu** (R11). | It was only the three actions (product owner, 2026-11-29); the header is back since CL-2. |
+| R3 | A tap on the button opens the **mini card** (R11c); its "See details" opens the **details sheet** (R11) at full height. | Design `preview-talentlink/feature/break2.html` (user, 2026-12-09), which refines A6c of `break.html`. |
 | R4 | The button follows the clock: when a break time opens or closes, it changes **without a reload**. | The user must not see "Break" active after its time. |
 
 ### Allowances
@@ -63,7 +74,9 @@ Toast ( dark card above the bar ): "Break started · 13:05", "Break ended · 13:
 
 | # | Rule | Why |
 |---|---|---|
-| R11 | The menu has **Start break**, **End break** and, for a manager, **Team break status**. A row that can't be used now is faded and does nothing. Each row keeps a grey line under it saying why or what (layout above). | Product owner: keep the lines. |
+| R11c | The **mini card** shows the header (R11a, no punch), one button, **Team break status** (manager) and "See details". The button: **Start break** within the break time; **End break** on break (red once late, amber before); a grey **Start break** otherwise, whose tap closes the card and shows the reason toast (R13). While a start runs it reads "Checking Location, Wi-Fi, Face…" (the punch checks; "Starting…" without a punch). Start / End close the card; the Break button then shows the spinner and a toast says how it went. The card follows the cubit while open. | break2 design. |
+| R11 | The **details sheet** has a handle and two heights. Half: the header, the one button with a grey line under it (the punch before a start, or why Start is off), Team break status and "Drag up…". Full (where "See details" opens it): plus the punch checks, **Today's breaks** (a card per break with its status, the current one in amber), Today's timeline, and for a manager the team list with "Open team page". Tap the handle to switch; drag it up for full, down for half, down from half to close. | break2 design; replaces the three-row menu of CL-1 – CL-6. |
+| R11d | **Late back**: on break and past the due time. The button turns red "End · +N" (N = minutes late, updated every minute), the header pill "Late back" and icon red, End break red, the line "Started 13:05 · was due 13:30". | break2 design. |
 | R11a | Above the rows, a **header** shows one break: its type and time, status, a line about it, and the punch checks. The break is the one of R10, else **the last one that ended**. With neither (no breaks, or all missed) only the title and the punch show, so a missed break never reads "Not started" (Q7). A break with no time set shows no times, and no line before it starts. | User request, 2026-12-01 (CL-2). |
 | R11b | Under the rows, **Today's timeline** lists what the user did today, each with its time (HH:mm): **Check In**, **Break started** and **Break ended** for every break, **Check Out**. **A step that hasn't happened is hidden** (so are breaks not started or missed); with none, the whole section is. The order is **by time**, as breaks don't depend on check in (R9); in the same minute: check in, each break's start then end, check out. The check in and check out are Home's (the bar's), with no date: each is **its last time before now** (up to an hour ahead, for a slow phone clock), so night shifts and a second check in are in order. A text that isn't a time shows as it is: check in first, check out last. | User request, 2026-12-01 (CL-4). |
 | R12 | **Start break** works only when the break is not started, **inside its window**, and no other break is in progress. | |
