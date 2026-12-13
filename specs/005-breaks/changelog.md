@@ -1,15 +1,81 @@
 # 005 Breaks: Changelog
 
-## Latest status (2026-12-09)
+## Latest status (2026-12-13)
 
 | | |
 |---|---|
-| Spec version | **v0.7** |
-| Latest entry | **CL-9**: no team list in the full details sheet |
-| App code | branch `feature/shift-break-violation`, CL-6 and CL-7 committed (`de79e7bc`), CL-8 and CL-9 not committed. UI on the fake repository. API and punch not built |
-| QA | 65 tests: 64 pass; `break_cubit_test.dart` "the fixed break, then the flexible one later" fails on the date (expects tomorrow 13:30, gets today), also without CL-6. Nothing checked on a device. No Maestro flows |
+| Spec version | **v0.10** |
+| Latest entry | **CL-13**: one break status and its refresh timer |
+| App code | branch `feature/shift-break-violation`, CL-6 – CL-13 committed (last `8d06f83c`: the stub's demo breaks) except the on-break countdown and its string `breakEndIn` (not committed). The break use cases run on `BreaksStubRepository` (bound in `use_case_injector.dart`, TODO); the real repository is ready; team break status still sample data |
+| QA | 97 break tests pass. Full suite last run (before the countdown): 1236 pass, 5 skipped, 37 fail (36 outside breaks, as in CL-12, + the stub test, since fixed). Not checked against a real response or on a device. No Maestro flows |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-13 · 2026-12-13 — v0.10 — One break status and a refresh timer that follows it
+
+- **Change:** the break state is handled as one `BreakStatus` (`hidden`, `late`, `onBreak`, `available`, `notAvailable`) from the pure `resolveBreakStatus(today, now)`; the Break button, mini card and details sheet switch on it. `BreakCubit` keeps one refresh timer, set again after each good load to when the status can change (`nextBreakRefreshDelay`, pure, in `break_refresh_schedule.dart`), + 2 s, at least 5 s; a failed load does nothing (no toast, no retry, no timer; the last state stays); no guard against overlapping or stale loads for now (`_fetching` and `_punchCount` removed, user 2026-12-13). The per-minute late ticker and `lateMinutes` are gone: `BreakCountdownWidget` repaints "End · +N" and "+N min late" every second from `breakEndsAt - now`. Fewer refetch triggers (user, 2026-12-13): none after a check in / out (the `FaceCompareSuccess` listener no longer reloads the break; the sheet's timeline shows a new check in / out at the next load), none on resume on another tab (as before), none back from the violations list (`updateHomeData(reloadBreak: false)`). `BreakButtonWidget` takes the whole `BreakState` (plus `onTap`) instead of `active`, `status`, `due`, `isAllTaken`, `busy`, as `BreakActionButtonWidget` does. `BreaksStubRepository`'s two demo breaks are set by hand in `demoFixed` / `demoFlexible` (`DemoBreakConfig`: minutes from app start, window, break length; whole minutes), and its test uses its own. On break the button counts down "End · 24:59" to `breakEndsAt` (was the due time "End · 13:30"; user, 2026-12-13). A reload on tapping Home while Home is open was added, then taken out of the code (not committed): a tap on the open Home tab still does nothing, as the nav listener only runs on a tab change. Otherwise the same UI: no colour or layout change.
+- **Reason:** user request, 2026-12-13: "keep cards but change handling states, make refresh timer at cubit … keep same ui".
+- **Affected area:** R4 (refresh time), R11d (late minutes), the on-break button; tech doc §0, §1, §2. One string added: `breakEndIn` ("End · {left}" / "إنهاء · {left}"). `fake_async` added to dev_dependencies (already in the lockfile through `flutter_test`).
+- **QA impact:** 97 break tests pass: status rules and order (11), refresh schedule (15), cubit (23: the spec's sample refreshes at 13:00:02, turns available at 13:00 and back at 13:30 on its own, on break turns late at `breakEndsAt` with one emit, one timer at a time, a failed load does nothing, Start / End refetch and reschedule, `close()` leaves no timer), countdown widget (5). `breaks_stub_repository_test` fails because of the uncommitted demo timings in `breaks_stub_repository.dart`, as before this change. Full suite: 1236 pass, 5 skipped, 37 fail (36 outside breaks as in CL-12, + that stub test). Not checked on a device.
+- **Decisions:**
+  - On break = `breakOpen || canEnd` until A1 is answered (`canEnd` is what the app used; the stub sets both together).
+  - Not available looks for the next break only today (no rollover to tomorrow, as before); taken breaks don't count.
+  - "Taken" = every break `done` or `taken ≥ maxTimes`. `available` now wins over "Taken" when the server says a break can start.
+  - No retry after a failed load (user, 2026-12-13): the next reload, resume or start / end asks again.
+  - No guard against overlapping or stale loads for now (user, 2026-12-13): two triggers together send two requests, and an answer asked before a Start / End that arrives after it can show the old state until the next load.
+  - No pull-to-refresh added on Home (UI kept as is).
+
+---
+
+## CL-12 · 2026-12-10 — v0.9 — The break punch checks
+
+- **Change:** plan step 3 of [api-integration-plan.md](api-integration-plan.md). Start / End now run the checks the server asks for before `InsertBreakPunch`, reusing check in's pieces: the location permission, the geofence (`requireLocation`), the Wi-Fi (`requireWifi`), the camera and the face (`requireFace`). The punch sends `latitude`, `longitude`, `distance`, `wifiNetworkName`, `ipAddress`, `macAddress` and the face photo. New `runBreakPunchChecks` (`presentation/screens/home/widgets/break_punch_helper.dart`), `BreakPunchData` (domain entity). `BreakCubit.start()` / `end()` replaced by `beginPunch` → checks → `punch(data)` or `cancelPunch`.
+- **Check-in code touched, no behaviour change:** `checkWifiMatch`, `_prepareLocationData`, `hasCachedImage` and `_LocationData` moved as is from `home_screen.dart` to `faceNet_Ai/face_compare_attendance/service/attendance_location_helper.dart` (`AttendanceLocationHelper`, `AttendanceLocationData` + `distance`); `GeofenceResult` gets `distance`; `FaceCompareCubit._performFaceMatcha` is now public `performFaceMatch` with an optional `onError`.
+- **Reason:** user request, 2026-12-10: "Start Step 3".
+- **Affected area:** R17 (now built); tech doc §0, §1. No string added.
+- **QA impact:** 57 break tests pass (17 cubit, 9 data, 17 sheet, 13 mini card, 1 timeline): the punch sends what the checks found (photo included); checks stopped send nothing and show no toast; a failed check shows its reason; a second Start / End during the checks does nothing. `runBreakPunchChecks` itself is not unit-tested (GPS, Wi-Fi, camera, face model): **check it on a device**. Full suite: 1198 pass, 5 skipped, the same 36 fail as before.
+- **Decisions:**
+  - The position is read when `requireLocation` or `requireWifi` (check in's Wi-Fi match is per matched location). No checked location in the company → geofence and Wi-Fi pass, as check in.
+  - A failed geofence / face / Wi-Fi shows check in's dialog (`showNotMatchDialog` 1 / 2 / 3); the button goes back, no toast.
+  - The user closing a permission or the camera: the button goes back, nothing sent, no toast.
+  - No saved reference photo, or the face model can't compare: error toast with check in's text (`referenceImageNotFoundMessage`, or the reason, e.g. "No face detected").
+  - `requireFace` with the company's face match off (`AppConfig.isShowFaceMatch`): the photo is taken and sent, no local match (A8, assumed).
+  - `performFaceMatch` gets `onError` so a break's face error doesn't go to Home's `FaceCompareError` listener (that would show the attendance error dialog). Check in passes none, so it is unchanged.
+  - Wi-Fi name, BSSID and IP are sent with every break punch, as check in does; `distance` only inside a geofence (A7).
+  - Not taken from check in: the NTP time check and `compareFace`'s offline save; the server stamps the time and a break punch needs the network.
+
+---
+
+## CL-11 · 2026-12-10 — v0.8 — The app runs on the break API
+
+- **Change:** plan steps 2, 4, 5 and 6 of [api-integration-plan.md](api-integration-plan.md) in one go. `BreakToday` now mirrors `GetBreakPunchState`, with `BreakItem` + `BreakItemState` (`done` / `open` / `now` / `later` / `missed`). `BreaksRepositoryImplementation` calls the API, swapped in DI (a factory). Use cases: `GetBreakStateUseCase`, `InsertBreakPunchUseCase` (`brk_s` / `brk_e`), `GetTeamBreaksUseCase`. `BreakCubit` sends the punch with `fingerPrintNo`, reloads the state after it, shows the server's messages, reloads at the next break time or due time, and ticks the late minutes. The UI reads the server's state; layouts unchanged. New [api-contracts.md](api-contracts.md).
+- **Reason:** user request, 2026-12-10: do steps 2, 4, 5, 6 together, since the new entity breaks the old cubit and UI.
+- **Affected area:** R1, R2, R4, R10, R11a, R11b, R12, R13, R16, R17; tech doc rewritten. Removed: `BreakAllowance`, `BreakWindow`, `BreakStatus`, the window maths, `RemoteBreakToday`, `RemoteDayStep`, the timeline API, `DayStep.parseTime` / `timelineOf`, the start / end / today / timeline use cases, `tap()`. The fake moved to `test/helpers/` (tests only); team sample data to `sample_team_breaks.dart`.
+- **QA impact:** 51 break tests pass (14 cubit, 9 data, 17 sheet, 10 mini card, 1 timeline); `day_step_test` and `remote_break_timeline_response_test` removed. A test caught a real bug, fixed: `breaks ?? const []` made each item `dynamic`, so `mapToDomain()` failed at run time. Not checked against a real response or on a device.
+- **Decisions:**
+  - Step 3 (punch checks) is left out: Start / End send no location, Wi-Fi, face or `distance` yet, though the button reads "Checking Location, Wi-Fi, Face…" while it runs.
+  - The state is reloaded after every punch, failed or not, before the toast.
+  - A reload asked before a Start / End and answered after it is dropped (review finding).
+  - "Taken" only when every break is `done`; a missed one leaves the button grey "Break" with no time (Q7, product to confirm).
+  - A taken break's card has no times and its header line reads "Break taken": the API sends no start / end per break. The timeline shows only check in, the break in progress' start, and check out.
+  - Toasts use the server's text; when it sends none, the app's own strings. No string added.
+  - A UTC time sent without a zone is read as UTC.
+
+---
+
+## CL-10 · 2026-12-10 — v0.7 — API integration step 1: the data layer
+
+- **Change:** step 1 of [api-integration-plan.md](api-integration-plan.md): the two API keys (`getBreakPunchState`, `insertBreakPunch`), a Retrofit `BreaksApiService`, and the json_serializable models `RemoteBreakPunchState` + `RemoteBreakItem` for the backend contract (plan §2). `InsertPunchFromDashboard` gets `distance` and `RemotePunchFromDashboard` gets `employeeName`, both reused by the break punch.
+- **Reason:** user request, 2026-12-10: start the API integration.
+- **Affected area:** data layer only. Nothing calls the new service yet; the app still runs on `FakeBreaksRepository`. No rule, screen or string change.
+- **QA impact:** new `test/data/sources/remote/talent_link_hr/breaks/remote_break_punch_state_test.dart`, 7 tests pass: the contract parses (a whole number sent as `12.0` too), check in's request JSON has the same keys as before, `distance` and `employeeName` read and write. Not checked against a real response (plan §0 still open).
+- **Decisions:**
+  - `BreaksRepositoryImpl` and the DI swap move from step 1 to step 2: the repository returns the new break entity, and swapping now would feed the current cubit an API it can't read.
+  - `RemoteBreakToday` / `RemoteBreakAllowance` are not removed yet: the fake and the current UI still use them. They go in step 2 with the fake.
+  - `distance` is left out of the JSON when null, so check in sends what it did. Done by hand in `toJson()`: json_serializable's `includeIfNull: false` writes `?value`, which needs Dart 3.8, and the project is on 3.3.
+  - The `RemoteBreakPunchState` → entity mapping (UTC → local, unknown `state` → `later`) comes with the entity in step 2.
 
 ---
 

@@ -1,6 +1,6 @@
 # 005 Breaks — User scenarios and rules
 
-> **Doc v0.7 · 2026-12-10 · spec v0.7 · synced to changelog CL-9**
+> **Doc v0.10 · 2026-12-13 · spec v0.10 · synced to changelog CL-13**
 > What the feature must do. Where it is in the code: [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md).
 > Rules marked **(Assumed)** are not confirmed yet; each one points to a question in [next-tasks-open-questions.md](next-tasks-open-questions.md).
 
@@ -13,7 +13,7 @@
 Break button states ( break2 design: 106 wide, as tall as Check in / Check out )
    grey "Break" + "13:00"      outside every break time; the small line is when the next one opens
    amber outline "Break"       a break can start now
-   solid amber "End · 13:30"   on break, 13:30 = time to be back ( amber ring )
+   solid amber "End · 24:59"   on break, time left until back, counting down ( amber ring )
    red "End · +12"             on break and 12 min late ( red ring; counts up every minute )
    green "Taken"               no break left and at least one taken ( not in break2 )
    grey spinner "Starting…" / "Ending…"
@@ -36,7 +36,7 @@ Break details sheet ( bottom sheet with a handle: tap it to switch height, drag 
             "Opens at 13:00" Not started ( or "Later" for a later one ) / "Start any time until 13:30" Open now /
             "Back by 13:30" On break / "Was due 13:30 · 12 min late" Late back / "Taken 13:05 – 13:28" Taken /
             "Break time ended at 13:30" Missed
-         "Today's timeline" ( R11b ): Check In 09:59 · Break started 13:05 · Break ended 13:28 · Check Out 17:16, only what happened
+         "Today's timeline" ( R11b ): Check In 09:59 · Break started 13:05 (while on break) · Check Out 17:16, only what happened
          "Open team page ›" ( manager; no team list here, the team page has it )
 
 Toast ( dark card above the bar ): "Break started · 13:05 · back by 13:30", "Break ended · 13:28", "Break ended · 13:42 · 12 min late",
@@ -54,10 +54,10 @@ Toast ( dark card above the bar ): "Break started · 13:05 · back by 13:30", "B
 
 | # | Rule | Why |
 |---|---|---|
-| R1 | The Break button is in the Check in / Check out bar on #HomeScreen, after Check out. It shows only when today's rule says so (`isShown`); otherwise the bar is as before. | HR turns breaks on per employee. |
-| R2 | The break data (today's breaks, the timeline, the team) loads **once** when Home first shows, and again when the user taps the Home tab again, the app comes back from the background, or a check in / check out succeeds on Home. | Same as the rest of Home; the timeline must show a new check in. |
+| R1 | The Break button is in the Check in / Check out bar on #HomeScreen, after Check out. It shows only when the server says the user has a break today (`hasBreak`); otherwise the bar is as before. | HR turns breaks on per employee. |
+| R2 | The break state (`GetBreakPunchState`, which also carries the timeline times) and the team load **once** when Home first shows, and again when the user taps the Home tab again, the app comes back from the background, a check in / check out succeeds on Home, and after every Start / End. | Same as the rest of Home; the timeline must show a new check in. |
 | R3 | A tap on the button opens the **mini card** (R11c); its "See details" opens the **details sheet** (R11) at full height. | Design `preview-talentlink/feature/break2.html` (user, 2026-12-09), which refines A6c of `break.html`. |
-| R4 | The button follows the clock: when a break time opens or closes, it changes **without a reload**. | The user must not see "Break" active after its time. |
+| R4 | The button follows the clock **by reloading**: one timer asks the server again when the status can change: not available → the next break `from` today (a break not taken); available → the open break's `to`; on break → `breakEndsAt` or the break's `to`, whichever is first; late / hidden → no timer. + 2 s, at least 5 s. A failed load does nothing (no retry). Reloads otherwise only on Home first shown, the Home tab opened from another tab (not a tap on the open Home tab), resume on Home, and after Start / End (not after a check in / out, CL-13). The phone does no window maths. | The user must not see "Break" active after its time; the server is the source of truth (CL-11, CL-13). |
 
 ### Allowances
 
@@ -68,7 +68,7 @@ Toast ( dark card above the bar ): "Break started · 13:05 · back by 13:30", "B
 | R7 | **Flexible:** `minutes` long; starts any time inside its window; the user is due back `minutes` after the start, which can be after the window's end. | |
 | R8 | A window whose end is not after its start runs **past midnight** ("23:30 – 00:30"). | Night shifts. |
 | R9 | Breaks depend on **their own time, not on check in / check out**. The user can start a break without checking in. **(Assumed, Q3)** | Product owner, 2026-11-29: "independent of check in / out". |
-| R10 | The break the button and menu act on is: the one **in progress**; else the first one **open now**; else the **next** one to come. None once every break is taken or over. | |
+| R10 | The break the button and menu are about: the one **in progress** (`open`); else the one **open now** (`now`); else the **next** (`later`); else the **last taken** (`done`). None when all are missed or there are none. | CL-11: from the server's `state`. |
 
 ### Start and end
 
@@ -76,15 +76,15 @@ Toast ( dark card above the bar ): "Break started · 13:05 · back by 13:30", "B
 |---|---|---|
 | R11c | The **mini card** shows the header (R11a, no punch), one button, **Team break status** (manager) and "See details". The button: **Start break** within the break time; **End break** on break (red once late, amber before); a grey **Start break** otherwise, whose tap closes the card and shows the reason toast (R13). While a start runs it reads "Checking Location, Wi-Fi, Face…" (the punch checks; "Starting…" without a punch). Start / End close the card; the Break button then shows the spinner and a toast says how it went. The card follows the cubit while open. | break2 design. |
 | R11 | The **details sheet** has a handle and two heights. Half: the header, the one button with a grey line under it (the punch before a start, or why Start is off), Team break status and "Drag up…". Full (where "See details" opens it): plus the punch checks, **Today's breaks** (a card per break with its status, the current one in amber), Today's timeline, and for a manager "Open team page". The full sheet has **no team list**: "Open team page" shows it (CL-9). Tap the handle to switch; drag it up for full, down for half, down from half to close. | break2 design; replaces the three-row menu of CL-1 – CL-6. |
-| R11d | **Late back**: on break and past the due time. The button turns red "End · +N" (N = minutes late, updated every minute), the header pill "Late back" and icon red, End break red, the line "Started 13:05 · was due 13:30". | break2 design. |
-| R11a | Above the rows, a **header** shows one break: its type and time, status, a line about it, and the punch checks. The break is the one of R10, else **the last one that ended**. With neither (no breaks, or all missed) only the title and the punch show, so a missed break never reads "Not started" (Q7). A break with no time set shows no times, and no line before it starts. | User request, 2026-12-01 (CL-2). |
-| R11b | Under the rows, **Today's timeline** lists what the user did today, each with its time (HH:mm): **Check In**, **Break started** and **Break ended** for every break, **Check Out**. It comes from the **timeline API**, not from Home's check in / check out: the Break widget takes nothing from Home. The API sends only what happened, first to last (by time, as breaks don't depend on check in, R9), and the app keeps its order. With no step the whole section is hidden. A time with no date is **its last time before now** (up to an hour ahead, for a slow phone clock); a text that isn't a time shows as it is. A step of an unknown type is left out. It reloads with the break (R2) and after each Start / End. | User request, 2026-12-01 (CL-4); from the timeline API, user request 2026-12-10 (CL-8). |
-| R12 | **Start break** works only when the break is not started, **inside its window**, and no other break is in progress. | |
-| R13 | Start before the window: toast "Break time opens at 15:00". After the last window with a break not taken: "Break time ended at 18:00". With every break taken: "Break already taken today". | The user knows why nothing happened. |
+| R11d | **Late back**: on break and past the due time. The button turns red "End · +N" (N = minutes late, worked out from the clock every second, so it is right after the app was in the background), the header pill "Late back" and icon red, End break red, the line "Started 13:05 · was due 13:30". | break2 design. |
+| R11a | Above the rows, a **header** shows one break (R10): its type and time, status, a line about it, and the punch checks (`requireLocation` / `requireWifi` / `requireFace`). With none (no breaks, or all missed) only the title and the punch show, so a missed break never reads "Not started" (Q7). A taken break's line is "Break taken" (the API sends no start / end per break). A break with no time set shows no times. | User request, 2026-12-01 (CL-2); CL-11. |
+| R11b | Under the rows, **Today's timeline** lists, each with its time (HH:mm): **Check In** (`checkInAt`), **Break started** (`breakStartedAt`, only while on break), **Check Out** (`checkOutAt`), in time order; only what happened. It comes with the break state, not from Home's check in / check out: the Break widget takes nothing from Home. Past breaks' start / end are not shown: the API doesn't send them. With no step the whole section is hidden. | CL-4, CL-8; from `GetBreakPunchState`, CL-11. |
+| R12 | **Start break** works only when the server says so (`canStart`). | CL-11: the server decides. |
+| R13 | When Start / End is refused, the toast shows the server's `startMessage` / `endMessage`. Without one: "Break time opens at 15:00" before the next break, else "Not available now". After a punch, the toast shows the server's `message`; without one the app's own ("Break started · 13:05 · back by 13:35", "Break ended · 13:28"). A failed punch shows the server's error. | The user knows why nothing happened. |
 | R14 | **End break** works only after Start break, and **still works after the window or the due time**, so a late break can always end. | |
 | R15 | One break at a time. A taken break can't start again. | |
-| R16 | The server checks every start and end; a refused one shows the error toast and nothing changes. | The phone's clock can be wrong (Q5). |
-| R17 | When the rule asks for a **punch** (`punchRequired`), Start and End go through its checks (location, Wi-Fi, face), as check in does. **Not built** (Q1). | HR rule per employee. |
+| R16 | The server checks every start and end; a refused one shows the error toast and the state is reloaded. | The phone's clock can be wrong (Q5). |
+| R17 | When the server asks for checks (`requireLocation`, `requireWifi`, `requireFace`), Start and End go through them as check in does, before `InsertBreakPunch`: the permissions, the geofence (`requireLocation`), the Wi-Fi (`requireWifi`), the camera and face match (`requireFace`). A failed check shows check in's dialog and nothing is sent; closing a permission or the camera sends nothing, no message. The punch sends the position, `distance`, the Wi-Fi details and the photo. | HR rule per employee. Built in CL-12; not checked on a device. |
 
 ### Team break status (manager)
 
@@ -104,7 +104,7 @@ Toast ( dark card above the bar ): "Break started · 13:05 · back by 13:30", "B
 
 ## 3. Scenarios
 
-**S1. Fixed break.** Ahmed's fixed break is 13:00 – 13:30. At 12:50 the button is grey; he taps it, the menu's Start row is faded with "Opens at 13:00". At 13:00 the button turns amber without a reload. At 13:05 he taps Start break: toast "Break started · 13:05", button "End · 13:30". At 13:28 he taps End break: toast "Break ended · 13:28".
+**S1. Fixed break.** Ahmed's fixed break is 13:00 – 13:30. At 12:50 the button is grey; he taps it, the menu's Start row is faded with "Opens at 13:00". At 13:00:02 the button turns amber on its own (the refresh timer asks the server; Ahmed does nothing). At 13:05 he taps Start break: toast "Break started · 13:05", button "End · 25:00", counting down to 13:30. At 13:28 he taps End break: toast "Break ended · 13:28".
 
 **S2. Flexible break.** Ahmed's flexible break is 15 min between 15:00 and 18:00. He starts it at 16:10: button "End · 16:25".
 

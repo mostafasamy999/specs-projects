@@ -1,36 +1,37 @@
 # 005 Breaks — Next tasks and open questions (HIGH-LEVEL)
 
-> **Doc v0.7 · 2026-12-10 · synced to changelog CL-9**
+> **Doc v0.10 · 2026-12-13 · synced to changelog CL-13**
 
 ## 1. Next tasks
 
-Done (CL-1): the button, menu, toasts, team screen, window logic and timer, against sample data; 11 tests.
+Done: the UI (CL-1 – CL-9); the API, plan steps 1 – 7 (CL-10 – CL-12), the punch checks included; one break status, the refresh timer and the on-break countdown (CL-13). From the 2026-11-29 review, done in CL-11: `tap()` removed; "Taken" now needs every break taken (a missed one leaves the button grey). CL-13 took out the drop of a reload answered after a Start / End (see 8).
 
-1. **Check it on a device** (dev build): the four button states, the timer opening and closing a window, start / end, the toasts' position, the team screen, Arabic.
-2. **Fix what the code review found (2026-11-29):**
-   - the button shows green **"Taken"** when one break was taken and another was **missed** (`home_break_widget.dart`, `isAllTaken: active == null && today.hasTaken`): show a missed break differently (Q7);
-   - "Break already taken today · long-press for more" (`breakAlreadyTaken`) and the comments in `break_button_widget.dart` / `break_cubit.dart` still talk about a long press: there is none, a tap opens the menu;
-   - `BreakCubit.tap()` is unused: remove it;
-   - a reload that started before a Start / End can answer after it and put back the old state: drop a reload answer older than the last start / end;
-   - reload the break when the connection comes back (Home already listens to connectivity);
-   - the menu (header and timeline too) shows the values of when it opened; it doesn't update while open.
-3. **Wire the punch** (R17) once Q1 is answered: reuse the check-in flow's location, Wi-Fi and face steps before Start / End.
-4. **Answer the open questions**, at least Q1, Q2, Q4, Q5.
-5. **Design the API** with backend from [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md) §3 (today's breaks, start, end, team, **timeline**), then add `api-contracts.md`, a Retrofit service and the real repository; swap it in `di/repository_injector.dart`.
+0. **Switch back to the real API before release:** remove the `BreaksStubRepository` binding in `use_case_injector.dart` (TODO) so the break use cases use `BreaksRepository`.
+1. **Check the real response** (plan §0): save a `GetBreakPunchState` and an `InsertBreakPunch` response in Postman and compare with [api-contracts.md](api-contracts.md).
+2. **Check it on a device** (dev build): the button states, Start / End against the server, the punch checks (inside / outside the geofence, wrong Wi-Fi, face match and no match, camera closed, permission refused), the reload at a break time (+2 s), the on-break countdown and the flip to late, back from the background, the toasts, Arabic. Also check in once, since its location helpers moved (CL-12).
+3. **Answer A1 – A8** of [api-integration-plan.md](api-integration-plan.md) §5 with backend, and Q4 (team permission).
+4. Left from the review: "Break already taken today · long-press for more" and the Start / End hints still talk about a long press; reload the break when the connection comes back.
+5. **Team break status API** (sample data now).
 6. **Maestro flows** for S1–S7 (needs a test account with a break rule).
+7. **A tap on the open Home tab** doesn't reload Home or the break (the nav listener only runs on a tab change). A fix was tried in CL-13 and taken out; decide whether it is wanted.
+8. **Overlapping and stale loads are not guarded** (taken out in CL-13 on request): two triggers together send two requests, and an answer asked before a Start / End that arrives after it can show the old state until the next load. Decide whether to bring a guard back.
+9. **No retry after a failed load** (CL-13, on request): the card keeps the last state until the next Home tab open, resume or Start / End.
 
 ## 2. Open questions
 
 | # | Question | To | Status | Why it matters |
 |---|---|---|---|---|
-| Q1 | When `punchRequired`, do both Start and End need the punch? Same checks as check in (location, Wi-Fi, face), and what happens when one fails? | Product | Open | R17; today nothing is checked. |
+| Q1 | When `punchRequired`, do both Start and End need the punch? Same checks as check in, and what happens when one fails? | Product | **Answered (CL-11):** the server sends `requireFace` / `requireLocation` / `requireWifi`; both Start and End use `InsertBreakPunch`. A failed check shows the check-in dialog (plan step 3) | R17. |
 | Q2 | Does the server create a violation for an **overrun** break (`breakOverrun`, 006) and for a **missed** break? When (at the due time, at end of day)? | Backend + Product | Open | Links 005 and 006. The app shows violations only. |
 | Q3 | Can a user start a break without checking in, or while checked out? | Product | Assumed: yes (R9) | Product owner said "independent of check in / out"; confirm for checked out. |
 | Q4 | Which ESS permission shows Team break status? | Backend | Open. Stand-in: `canSeeTeam: true` | R18. |
-| Q5 | The phone decides "open" from **its own clock**. A user who changes the device time sees Start as active. Does the server refuse a start outside the window (server time)? | Backend | Assumed: yes (R16) | Trust; the phone must not be the source of truth. |
+| Q5 | The phone decides "open" from its own clock. Does the server refuse a start outside the window? | Backend | **Answered (CL-11):** the server decides (`canStart`, `startMessage`); the phone only reloads on time | R16. |
 | Q6 | Which time zone are `from` / `to` in, and what does "today" mean for a window past midnight (whose day is 23:30 – 00:30)? | Backend | Open | R8 maths. |
-| Q7 | How should a **missed** break look on the button and in the menu (it is neither taken nor open)? | Product + Design | Open | Today the button reads "Taken" when another break was taken. The menu's header leaves a missed break out (R11a), and so does its timeline (R11b). |
+| Q7 | How should a **missed** break look on the button and in the menu? | Product + Design | **Partly (CL-11):** "Missed" pill in Today's breaks; the header skips it; the button is grey "Break" with no time when nothing is left. Product to confirm the button | R10, R11a. |
 | Q8 | Can a flexible break run past its window's end (start at 17:55 with 15 min, window ends 18:00)? | Product | Assumed: yes (R7) | The due time is start + minutes. |
 | Q9 | Should the team list refresh by itself (every minute) while open? | Product | Assumed: no, pull to refresh | Overrun minutes go stale. |
-| Q10 | Which format are the timeline API's times? After several punches in a day, does it send every check in / out, or the first in and the last out? | Backend | Open. Proposed: ISO 8601, every punch. The app reads 12 h (AM / PM, ص / م), 24 h and a full date | R11b. Home's `checkInTime` ("9:59 AM") is no longer used for it (CL-8). |
-| Q11 | Is the timeline its own endpoint, or a `timeline` field in today's breaks? Does it include breaks of a night shift that started yesterday? | Backend | Open. Built as its own call (`getTimeline()`) | One call less if it rides with today's breaks. |
+| Q10 | Which format are the timeline API's times? | Backend | **Answered (CL-11):** no timeline API; `checkInAt`, `breakStartedAt`, `checkOutAt` in UTC (ISO 8601) | R11b. |
+| Q11 | Is the timeline its own endpoint? | Backend | **Answered (CL-11):** it rides in `GetBreakPunchState`; past breaks' start / end are not sent | R11b. |
+
+
+API questions A1 – A8 (what `breakOpen` means, `from` / `to` time zone, which break a punch applies to, …) are in [api-integration-plan.md](api-integration-plan.md) §5.

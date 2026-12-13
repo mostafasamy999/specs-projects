@@ -1,6 +1,6 @@
 # 005 Breaks — API integration plan
 
-> **Plan only, 2026-12-10. No code changed yet.**
+> **2026-12-10. Steps 1 – 7 done (CL-10 – CL-12); CL-13 reworked the cubit (see the note in Step 4); §0 (real response) and a device check open.**
 > Source: backend's message "Mobile – Break Start / End APIs" + Postman collection "TalentLink HR" (workspace "Hr new", folder V2 / Home V2) + answers from the user on 2026-12-10.
 > Rule from the user: when the API returns something the app calculates today, use the API and keep the app simple.
 
@@ -46,7 +46,7 @@ Response: `punchTime`, `punchTypeSystemCode`, `remainingTime`, `message`, `emplo
 | `punchRequired` + `checks` | `requireFace` / `requireLocation` / `requireWifi` |
 | Timeline API (`getTimeline`, `RemoteDayStep`) | `checkInAt`, `breakStartedAt`, `checkOutAt` |
 
-Kept on the phone (display only): late minutes = now − `breakEndsAt`, ticking each minute for "End · +12"; the one reload timer.
+Kept on the phone (display only): late minutes = now − `breakEndsAt`, ticking each minute for "End · +12"; the one reload timer. *(CL-13: late minutes now come from `BreakCountdownWidget`, repainting every second; the timer follows `BreakStatus`, see the tech doc §1.)*
 
 ## 4. Steps
 
@@ -59,6 +59,8 @@ Kept on the phone (display only): late minutes = now − `breakEndsAt`, ticking 
    - Response: reuse `RemotePunchFromDashboard`, add `employeeName`.
 4. New `BreaksRepositoryImpl`: `getState()`, `punch(code, data, file)`; success = `success && statusCode == 200`, else `DataFailed(responseMessage)`. `getTeamBreaks()` keeps the sample data (moved from the fake as a small constant). Swap in `di/repository_injector.dart`; the fake stays for tests only or goes.
 5. Run the full build_runner (never `--build-filter`).
+
+**Done (CL-10):** items 1, 2, 3 and 5. Item 4 (repository, DI swap) and removing `RemoteBreakToday` / `RemoteBreakAllowance` move to step 2. `distance` is added in `toJson()` only when set (Dart 3.3 can't use `includeIfNull: false`).
 
 ### Step 2 — Domain
 - `BreakToday` becomes a plain entity mirroring the API fields (section 2); `BreakItem` with `from`, `to`, `minutes`, `isFixed`, `maxTimes`, `taken`, `state` (enum).
@@ -80,12 +82,16 @@ Lives in a new `BreakPunchHelper` (`presentation/screens/home/widgets/`), called
 
 Check-in code touched (no behaviour change): two functions moved out of `home_screen.dart`, one field on `GeofenceResult`, one method made public on `FaceCompareCubit`.
 
+**Built (CL-12):** as above, except: the helper is a function `runBreakPunchChecks` (in `break_punch_helper.dart`), passed to `HomeBreakWidget` so tests use a stand-in; the cubit splits 1 – 2 and 9 into `beginPunch` / `punch(data)` / `cancelPunch`; `hasCachedImage` moved too; `performFaceMatch` got an optional `onError` so a break's face error doesn't reach Home's listener. See CL-12 for the decisions.
+
 ### Step 4 — Cubit (`BreakCubit`)
 - `init` / `reload()`: GetBreakPunchState (+ team sample). Same triggers as today; the reload after check in / out is already wired (`FaceCompareSuccess` listener in `home_screen.dart`).
 - `punch(...)`: Step 3.9.
 - Reload timer: nearest upcoming of `breaks[].from` / `to` and `breakEndsAt` → `reload()`; cancelled in `close()`.
 - Late ticker: every minute from `breakEndsAt` while `canEnd`.
 - Removed: `_watchWindows`, `windows`, `tap()` (unused), `_loadTimeline`, the notice values the server message replaces.
+
+**Changed (CL-13):** one `BreakStatus` from `resolveBreakStatus`; the reload timer is `_refreshTimer` timed per status (`break_refresh_schedule.dart`); the late ticker is replaced by `BreakCountdownWidget`; no reload after check in / out; no retry; no guard against overlapping or stale loads.
 - Every public function keeps a comment saying when it is called.
 
 ### Step 5 — UI mapping (layouts unchanged)
@@ -93,7 +99,7 @@ Check-in code touched (no behaviour change): two functions moved out of `home_sc
 |---|---|
 | Hidden | `!hasBreak` |
 | Amber | `canStart` |
-| "End · HH:mm" | `canEnd`, time = `breakEndsAt` |
+| "End · HH:mm" *(CL-13: "End · mm:ss" left, counting down)* | `canEnd`, time = `breakEndsAt` |
 | Red "End · +N" | `canEnd` and past `breakEndsAt` |
 | Green "Taken" | every item `done` |
 | Grey + next `from` | otherwise |
