@@ -1,0 +1,3448 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>صحيح الأذكار — Sahih Azkar Interactive Prototypes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --background: #f1f5f9;
+      --content: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --card-border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --primary: #0F5132;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-foreground: #0f172a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1120;
+        --content: #111827;
+        --card: #131c31;
+        --border: #25334d;
+        --card-border: #25334d;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --primary: #10b981;
+        --primary-foreground: #052e16;
+        --secondary: #1e293b;
+        --secondary-foreground: #e2e8f0;
+      }
+    }
+    /* Typography stacks with Cairo & Amiri + crisp system Arabic fallbacks */
+    .font-ui {
+      font-family: "Cairo", -apple-system, BlinkMacSystemFont, "SF Arabic", "Geeza Pro", "Segoe UI", Tahoma, sans-serif;
+    }
+    .font-arabic-reading {
+      font-family: "Amiri", "Geeza Pro", "Damascus", "Traditional Arabic", "Al Nile", "SF Arabic", serif;
+      line-height: 2.15;
+    }
+    .font-quran {
+      font-family: "Amiri", "Geeza Pro", "Damascus", "Traditional Arabic", "SF Arabic", serif;
+      line-height: 2.35;
+    }
+
+    /* Reading scale classes synced globally across Azkar, Quran, Books, and Will */
+    .scale-sm .reading-text { font-size: 16px; }
+    .scale-md .reading-text { font-size: 19px; }
+    .scale-lg .reading-text { font-size: 23px; }
+    .scale-sm .quran-text { font-size: 18px; }
+    .scale-md .quran-text { font-size: 22px; }
+    .scale-lg .quran-text { font-size: 26px; }
+
+    /* Custom subtle scrollbars */
+    .thin-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.28); border-radius: 999px; }
+
+    /* Phone prototype theme palettes (isolated inside phone viewport) */
+    .proto-a {
+      --p-bg: #FAF6EE;
+      --p-surface: #FFFFFF;
+      --p-surface-2: #F2EBDC;
+      --p-border: #E5DAC4;
+      --p-text: #1B2A22;
+      --p-muted: #5C6B62;
+      --p-accent: #0F5132;
+      --p-accent-soft: #E3F1E9;
+      --p-accent-fg: #FFFFFF;
+      --p-gold: #B07D22;
+      --p-gold-soft: #FBF1DB;
+      --p-danger: #B42318;
+      --p-danger-soft: #FEE4E2;
+      --p-nav-bg: rgba(255, 252, 245, 0.94);
+    }
+    .proto-b {
+      --p-bg: #F7F7F9;
+      --p-surface: #FFFFFF;
+      --p-surface-2: #EEF0F6;
+      --p-border: #DCE0EC;
+      --p-text: #141B2D;
+      --p-muted: #55607A;
+      --p-accent: #1E3A8A;
+      --p-accent-soft: #E5ECFF;
+      --p-accent-fg: #FFFFFF;
+      --p-gold: #B45309;
+      --p-gold-soft: #FEF3C7;
+      --p-danger: #BE123C;
+      --p-danger-soft: #FFE4E6;
+      --p-nav-bg: rgba(255, 255, 255, 0.95);
+    }
+    .proto-c {
+      --p-bg: #0D1419;
+      --p-surface: #152028;
+      --p-surface-2: #1C2B36;
+      --p-border: #273A48;
+      --p-text: #F2EFE9;
+      --p-muted: #9DB0BD;
+      --p-accent: #D4A147;
+      --p-accent-soft: rgba(212, 161, 71, 0.16);
+      --p-accent-fg: #141B1F;
+      --p-gold: #38BDF8;
+      --p-gold-soft: rgba(56, 189, 248, 0.14);
+      --p-danger: #FB7185;
+      --p-danger-soft: rgba(251, 113, 133, 0.16);
+      --p-nav-bg: rgba(17, 26, 33, 0.95);
+    }
+
+    .phone-screen {
+      background-color: var(--p-bg);
+      color: var(--p-text);
+    }
+    .p-card {
+      background-color: var(--p-surface);
+      border: 1px solid var(--p-border);
+    }
+    .p-card-soft {
+      background-color: var(--p-surface-2);
+      border: 1px solid var(--p-border);
+    }
+    .p-accent-bg { background-color: var(--p-accent); color: var(--p-accent-fg); }
+    .p-accent-soft { background-color: var(--p-accent-soft); color: var(--p-accent); }
+    .p-gold-soft { background-color: var(--p-gold-soft); color: var(--p-gold); }
+    .p-danger-soft { background-color: var(--p-danger-soft); color: var(--p-danger); }
+    .p-muted { color: var(--p-muted); }
+    .p-border { border-color: var(--p-border); }
+
+    /* Haptic ripple animation */
+    @keyframes hapticPulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(176, 125, 34, 0.45); }
+      70% { transform: scale(1.02); box-shadow: 0 0 0 18px rgba(176, 125, 34, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(176, 125, 34, 0); }
+    }
+    .animate-haptic { animation: hapticPulse 0.35s ease-out; }
+
+    /* Search highlight mark preserving harakat cleanly */
+    .ar-hl {
+      background-color: rgba(234, 179, 8, 0.36);
+      color: inherit;
+      border-radius: 4px;
+      padding: 0 2px;
+      font-weight: 700;
+    }
+
+    /* Inline footnote chip */
+    .fn-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0 5px;
+      margin: 0 2px;
+      border-radius: 6px;
+      background-color: var(--p-gold-soft);
+      color: var(--p-gold);
+      cursor: pointer;
+      vertical-align: middle;
+      line-height: 1.4;
+      border: 1px solid transparent;
+      transition: transform 0.12s ease;
+    }
+    .fn-chip:hover { transform: scale(1.08); border-color: var(--p-gold); }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] font-ui antialiased min-h-screen">
+
+  <!-- STUDIO SHELL HEADER -->
+  <header class="sticky top-0 z-30 bg-[var(--card)] border-b border-[var(--border)] px-4 py-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-lg shrink-0">
+          ص
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm sm:text-base font-bold truncate">صحيح الأذكار — Interactive Prototype Studio</h1>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">
+              3 UI/UX Paradigms
+            </span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] truncate">
+            محتوى فضيلة الشيخ د. وليد بن أمين الرفاعي • 7 Modules • Offline-First Domain Engine
+          </p>
+        </div>
+      </div>
+
+      <!-- Prototype Switcher Pills -->
+      <div class="flex items-center gap-1.5 overflow-x-auto max-w-full pb-0.5" role="tablist" aria-label="Prototype switcher">
+        <button id="tab-proto-a" onclick="switchPrototype('a')" class="proto-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap border transition cursor-pointer">
+          A • المِحراب الحي (Living Timeline)
+        </button>
+        <button id="tab-proto-b" onclick="switchPrototype('b')" class="proto-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap border transition cursor-pointer">
+          B • الموسوعة الدراسية (Scholar's Study)
+        </button>
+        <button id="tab-proto-c" onclick="switchPrototype('c')" class="proto-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap border transition cursor-pointer">
+          C • مسار النسك (Journey & Precision)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MOBILE VIEW SWITCHER (< lg) -->
+  <div class="lg:hidden sticky top-[61px] z-20 bg-[var(--background)] border-b border-[var(--border)] px-4 py-2 flex gap-2">
+    <button id="mob-btn-phone" onclick="setMobilePane('phone')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">
+      معاينة التطبيق (Phone)
+    </button>
+    <button id="mob-btn-lab" onclick="setMobilePane('lab')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">
+      مختبر المحرك والإعدادات (Lab)
+    </button>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="max-w-7xl mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-[410px_1fr] gap-5 items-start">
+
+    <!-- LEFT COLUMN: INTERACTIVE MOBILE PROTOTYPE -->
+    <section id="pane-phone" class="flex flex-col items-center">
+      <!-- Device Frame -->
+      <div id="phone-wrapper" class="proto-a scale-md w-full max-w-[396px] rounded-[36px] p-2.5 bg-[var(--card)] border-2 border-[var(--border)] shadow-xl">
+        <div class="phone-screen rounded-[28px] overflow-hidden border p-border flex flex-col h-[740px] max-h-[82vh] relative">
+
+          <!-- Simulated Mobile OS Status Bar -->
+          <div id="phone-statusbar" class="px-5 pt-2.5 pb-1.5 flex items-center justify-between text-xs select-none border-b p-border shrink-0" style="background-color: var(--p-surface);">
+            <div class="flex items-center gap-1.5 font-mono tabular-nums font-semibold">
+              <span id="sb-clock">١٦:٥٤</span>
+              <span id="sb-drift-dot" class="hidden px-1.5 py-0.5 rounded text-xs p-danger-soft font-ui">توقيت معدّل</span>
+            </div>
+            <div class="w-16 h-4 rounded-full opacity-20" style="background-color: var(--p-text);"></div>
+            <div class="flex items-center gap-1.5 text-xs p-muted">
+              <span id="sb-offline-badge" class="hidden px-1.5 py-0.5 rounded p-gold-soft font-semibold">أوفلاين</span>
+              <span id="sb-proto-tag" class="font-semibold">A</span>
+            </div>
+          </div>
+
+          <!-- Dynamic App Content Viewport -->
+          <div id="app-viewport" class="flex-1 overflow-y-auto thin-scroll relative">
+            <!-- Rendered by JS -->
+          </div>
+
+          <!-- Mini Audio Bar (persists across screens when audio is playing) -->
+          <div id="mini-player-bar" class="hidden px-3 py-2 border-t p-border flex items-center justify-between gap-2 shrink-0" style="background-color: var(--p-surface-2);">
+            <button onclick="navigate('session', { bookId: state.media.bookId, sessionId: state.media.sessionId })" class="flex-1 text-right min-w-0 cursor-pointer">
+              <div id="mini-player-title" class="text-xs font-bold truncate"></div>
+              <div class="text-xs p-muted flex items-center gap-2">
+                <span id="mini-player-time" class="font-mono tabular-nums"></span>
+                <span>•</span>
+                <span id="mini-player-speed">1.0x</span>
+              </div>
+            </button>
+            <button onclick="toggleAudioPlay()" id="mini-player-toggle" class="w-8 h-8 rounded-full p-accent-bg flex items-center justify-center text-xs font-bold shrink-0 cursor-pointer">
+              ⏸
+            </button>
+          </div>
+
+          <!-- Bottom Navigation Bar (Adapts per Prototype Paradigm!) -->
+          <nav id="app-bottom-nav" class="px-2 py-2 border-t p-border grid gap-1 shrink-0" style="background-color: var(--p-nav-bg); backdrop-filter: blur(10px);">
+            <!-- Rendered dynamically per prototype -->
+          </nav>
+
+          <!-- In-Phone Bottom Sheet Modal (Footnotes / Targeted Quran / Preferences / Converter) -->
+          <div id="phone-sheet-backdrop" onclick="closeSheet()" class="hidden absolute inset-0 z-40 bg-black/50 flex items-end">
+            <div id="phone-sheet" onclick="event.stopPropagation()" class="w-full max-h-[82%] rounded-t-3xl p-card border-t p-border flex flex-col overflow-hidden shadow-2xl">
+              <div class="px-4 py-3 border-b p-border flex items-center justify-between shrink-0">
+                <h3 id="sheet-title" class="text-sm font-bold truncate"></h3>
+                <button onclick="closeSheet()" class="w-7 h-7 rounded-full p-card-soft flex items-center justify-center text-xs font-bold cursor-pointer">✕</button>
+              </div>
+              <div id="sheet-body" class="p-4 overflow-y-auto thin-scroll space-y-3 text-sm"></div>
+            </div>
+          </div>
+
+          <!-- Toast Notification inside Phone -->
+          <div id="phone-toast" class="hidden absolute top-14 left-4 right-4 z-50 px-3.5 py-2.5 rounded-xl p-accent-bg text-xs font-semibold shadow-lg text-center transition"></div>
+        </div>
+      </div>
+
+      <!-- Subtle Prototype Hint below phone -->
+      <div class="mt-2.5 text-xs text-[var(--muted-foreground)] text-center max-w-[390px]">
+        كل الشاشات والأزرار داخل الهاتف تفاعلية بالكامل — جرّب العداد، الحواشي <span class="font-mono">(1)</span>، البحث بدون تشكيل، محاكاة خطأ الساعة، والتقويم.
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: DOMAIN ENGINE LAB & PROTOTYPE INSPECTOR -->
+    <section id="pane-lab" class="hidden lg:block space-y-4 min-w-0">
+
+      <!-- 1. Active Prototype Rationale & 1-Click Scenario Launcher -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <span id="lab-proto-badge" class="text-xs font-semibold px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)]"></span>
+            <h2 id="lab-proto-title" class="text-base font-bold mt-1"></h2>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)]">
+            <span>الشاشة الحالية:</span>
+            <span id="lab-current-route" class="font-mono px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">home</span>
+          </div>
+        </div>
+        <p id="lab-proto-desc" class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed"></p>
+
+        <!-- Quick Interactive Flows -->
+        <div class="pt-1">
+          <div class="text-xs font-semibold text-[var(--muted-foreground)] mb-2">اختبر سيناريوهات المجال بنقرة واحدة (Quick Deep-Links):</div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="runScenario('kursi')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--background)] hover:border-[var(--primary)] border border-[var(--border)] transition cursor-pointer">
+              آية الكرسي + شرح الشيخ
+            </button>
+            <button onclick="runScenario('search')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--background)] hover:border-[var(--primary)] border border-[var(--border)] transition cursor-pointer">
+              بحث ذكي: "اية الكرسي"
+            </button>
+            <button onclick="runScenario('book-volumes')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--background)] hover:border-[var(--primary)] border border-[var(--border)] transition cursor-pointer">
+              كتاب بمجلدات vs بدون مجلدات
+            </button>
+            <button onclick="runScenario('drift')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--background)] hover:border-[var(--primary)] border border-[var(--border)] transition cursor-pointer">
+              محاكاة خطأ ساعة الهاتف (+١٨د)
+            </button>
+            <button onclick="runScenario('tashreeq')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--background)] hover:border-[var(--primary)] border border-[var(--border)] transition cursor-pointer">
+              ١٣ ذو الحجة (استثناء البيض)
+            </button>
+            <button onclick="runScenario('hajj')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--background)] hover:border-[var(--primary)] border border-[var(--border)] transition cursor-pointer">
+              مسار الحج + السفر المشترك
+            </button>
+            <button onclick="runScenario('tawbah')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--background)] hover:border-[var(--primary)] border border-[var(--border)] transition cursor-pointer">
+              فصل البسملة (الإخلاص vs التوبة)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Shared Global Preferences & Edge-Case Simulator -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Global Preferences -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3.5">
+          <h3 class="text-sm font-bold flex items-center justify-between">
+            <span>التفضيلات المشتركة (Global Preferences)</span>
+            <span class="text-xs font-normal text-[var(--muted-foreground)]">تسري على كل الوحدات</span>
+          </h3>
+
+          <!-- Reading Scale -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <span class="text-[var(--muted-foreground)]">حجم خط القراءة (الأذكار، القرآن، الكتب، وصيتي)</span>
+              <span id="pref-scale-label" class="font-semibold">متوسط</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button onclick="setReadingScale('sm')" id="btn-scale-sm" class="py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] cursor-pointer">صغير</button>
+              <button onclick="setReadingScale('md')" id="btn-scale-md" class="py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] cursor-pointer">متوسط</button>
+              <button onclick="setReadingScale('lg')" id="btn-scale-lg" class="py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] cursor-pointer">كبير</button>
+            </div>
+          </div>
+
+          <!-- Hijri Offset -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <span class="text-[var(--muted-foreground)]">تعديل رؤية الهلال (متزامن مع المواقيت والتقويم)</span>
+              <span id="pref-hijri-label" class="font-mono font-semibold">0 يوم</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1">
+              <button onclick="setHijriOffset(-2)" data-hoff="-2" class="hoff-btn py-1 rounded-md text-xs font-mono border border-[var(--border)] cursor-pointer">-2</button>
+              <button onclick="setHijriOffset(-1)" data-hoff="-1" class="hoff-btn py-1 rounded-md text-xs font-mono border border-[var(--border)] cursor-pointer">-1</button>
+              <button onclick="setHijriOffset(0)"  data-hoff="0"  class="hoff-btn py-1 rounded-md text-xs font-mono border border-[var(--border)] cursor-pointer">0</button>
+              <button onclick="setHijriOffset(1)"  data-hoff="1"  class="hoff-btn py-1 rounded-md text-xs font-mono border border-[var(--border)] cursor-pointer">+1</button>
+              <button onclick="setHijriOffset(2)"  data-hoff="2"  class="hoff-btn py-1 rounded-md text-xs font-mono border border-[var(--border)] cursor-pointer">+2</button>
+            </div>
+          </div>
+
+          <!-- Feedback Toggles -->
+          <div class="grid grid-cols-3 gap-2 pt-1 text-xs">
+            <label class="flex items-center gap-1.5 p-2 rounded-lg bg-[var(--background)] border border-[var(--border)] cursor-pointer">
+              <input type="checkbox" id="chk-sound" onchange="togglePref('sound', this.checked)" class="accent-[var(--primary)]" />
+              <span>صوت التكرار</span>
+            </label>
+            <label class="flex items-center gap-1.5 p-2 rounded-lg bg-[var(--background)] border border-[var(--border)] cursor-pointer">
+              <input type="checkbox" id="chk-haptic" checked onchange="togglePref('haptic', this.checked)" class="accent-[var(--primary)]" />
+              <span>اهتزاز</span>
+            </label>
+            <label class="flex items-center gap-1.5 p-2 rounded-lg bg-[var(--background)] border border-[var(--border)] cursor-pointer">
+              <input type="checkbox" id="chk-autoadv" checked onchange="togglePref('autoAdvance', this.checked)" class="accent-[var(--primary)]" />
+              <span>انتقال تلقائي</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Edge-Case & Reliability Simulator -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3.5">
+          <h3 class="text-sm font-bold flex items-center justify-between">
+            <span>مختبر الحالات الحرجة (Edge-Case Lab)</span>
+            <span class="text-xs font-normal text-[var(--muted-foreground)]">محاكاة فورية</span>
+          </h3>
+
+          <!-- Time of Day Context -->
+          <div class="space-y-1.5">
+            <div class="text-xs text-[var(--muted-foreground)]">وقت اليوم (يغيّر سياق الرئيسية + اختبار ما بعد العشاء)</div>
+            <div class="grid grid-cols-4 gap-1">
+              <button onclick="setSimTime('morning')" data-simt="morning" class="simt-btn py-1.5 rounded-lg text-xs border border-[var(--border)] cursor-pointer">صباح</button>
+              <button onclick="setSimTime('day')"     data-simt="day"     class="simt-btn py-1.5 rounded-lg text-xs border border-[var(--border)] cursor-pointer">عصر</button>
+              <button onclick="setSimTime('evening')" data-simt="evening" class="simt-btn py-1.5 rounded-lg text-xs border border-[var(--border)] cursor-pointer">مساء</button>
+              <button onclick="setSimTime('night')"   data-simt="night"   class="simt-btn py-1.5 rounded-lg text-xs border border-[var(--border)] cursor-pointer">بعد العشاء</button>
+            </div>
+          </div>
+
+          <!-- Clock Drift -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <span class="text-[var(--muted-foreground)]">انحراف ساعة الهاتف (TimeSyncService)</span>
+              <span id="sim-drift-label" class="font-mono font-semibold">0 دقيقة</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button onclick="setClockDrift(0)"   data-drift="0"   class="drift-btn py-1 rounded-lg text-xs border border-[var(--border)] cursor-pointer">ساعة سليمة</button>
+              <button onclick="setClockDrift(18)"  data-drift="18"  class="drift-btn py-1 rounded-lg text-xs border border-[var(--border)] cursor-pointer">متقدمة +١٨د</button>
+              <button onclick="setClockDrift(-25)" data-drift="-25" class="drift-btn py-1 rounded-lg text-xs border border-[var(--border)] cursor-pointer">متأخرة -٢٥د</button>
+            </div>
+          </div>
+
+          <!-- Network / Offline Continuity -->
+          <div class="space-y-1.5">
+            <div class="text-xs text-[var(--muted-foreground)]">حالة الاتصال وتخزين الكتب المحلي</div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button onclick="setNetworkMode('online')"          data-net="online"          class="net-btn py-1 rounded-lg text-xs border border-[var(--border)] cursor-pointer">متصل</button>
+              <button onclick="setNetworkMode('offline-cached')"  data-net="offline-cached"  class="net-btn py-1 rounded-lg text-xs border border-[var(--border)] cursor-pointer">أوفلاين (مخزّن)</button>
+              <button onclick="setNetworkMode('offline-nocache')" data-net="offline-nocache" class="net-btn py-1 rounded-lg text-xs border border-[var(--border)] cursor-pointer">أوفلاين (بلا كتب)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Live Domain Architecture Telemetry -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold">مراقب محرك المجال الحي (Live Domain Telemetry)</h3>
+          <span class="text-xs text-[var(--muted-foreground)]">Zero-Duplication • UTC • Normalization</span>
+        </div>
+        <div id="telemetry-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+      <!-- 4. Paradigm Comparison Matrix -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2.5 overflow-x-auto">
+        <h3 class="text-sm font-bold">مقارنة النماذج الثلاثة (Paradigm Comparison)</h3>
+        <table class="w-full text-xs text-right border-collapse min-w-[520px]">
+          <thead>
+            <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+              <th class="py-2 px-2 font-semibold">المحور</th>
+              <th class="py-2 px-2 font-semibold">A • المِحراب الحي</th>
+              <th class="py-2 px-2 font-semibold">B • الموسوعة الدراسية</th>
+              <th class="py-2 px-2 font-semibold">C • مسار النسك والمواقيت</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--border)]">
+            <tr>
+              <td class="py-2 px-2 font-semibold text-[var(--muted-foreground)]">فلسفة الشاشة الرئيسية</td>
+              <td class="py-2 px-2">خط زمني حي يتكيف مع وقت اليوم والصيام والصلاة</td>
+              <td class="py-2 px-2">بحث فوري مدمج + شبكة معرفية تربط الأذكار بالكتب</td>
+              <td class="py-2 px-2">لوحة قيادة ليلية للنسك والمواقيت والتقويم</td>
+            </tr>
+            <tr>
+              <td class="py-2 px-2 font-semibold text-[var(--muted-foreground)]">الهوية البصرية</td>
+              <td class="py-2 px-2">رقّ مخطوط دافئ + أخضر زمردي وذهبي هادئ</td>
+              <td class="py-2 px-2">ورقي تحريري نقي + حبر نيلي ووضوح مطبعي</td>
+              <td class="py-2 px-2">داكن ليلي عالي التباين مناسب للسفر والحرمين</td>
+            </tr>
+            <tr>
+              <td class="py-2 px-2 font-semibold text-[var(--muted-foreground)]">أبرز ميزة تفاعلية</td>
+              <td class="py-2 px-2">عدّ الأذكار الفوري + المسبحة العمياء باللمس</td>
+              <td class="py-2 px-2">وضع الدراسة (صوت/فيديو + حواشي + آيات مرتبطة)</td>
+              <td class="py-2 px-2">خريطة الحج والعمرة + محرك مواقيت ٤ طبقات</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. EASTERN ARABIC NUMERALS & TEXT UTILITIES
+    // =========================================================================
+    const EASTERN_DIGITS = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+    function toArNum(val) {
+      return String(val).replace(/[0-9]/g, d => EASTERN_DIGITS[Number(d)]);
+    }
+
+    const REPEAT_WORDS = {
+      1: 'مرة واحدة',
+      2: 'مرتان',
+      3: 'ثلاث مرات',
+      7: 'سبع مرات',
+      10: 'عشر مرات',
+      33: 'ثلاثٌ وثلاثون مرة',
+      34: 'أربعٌ وثلاثون مرة',
+      100: 'مئة مرة'
+    };
+    function repeatCountWord(n) {
+      return REPEAT_WORDS[n] || `${toArNum(n)} مرة`;
+    }
+
+    function stripInlineRefs(text) {
+      return text.replace(/\s*\(\d+\)/g, '').replace(/\s+/g, ' ').trim();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 2. ARABIC NORMALIZATION WITH INDEX MAP (DIACRITIC-SAFE HIGHLIGHTING)
+    // =========================================================================
+    const DIACRITIC_RE = /[\u064B-\u065F\u0670\u06D6-\u06ED\u200B-\u200F\u202A-\u202E\uFEFF]/;
+    const FOLD_MAP = {
+      'أ': 'ا', 'إ': 'ا', 'آ': 'ا', 'ٱ': 'ا',
+      'ى': 'ي', 'ئ': 'ي',
+      'ؤ': 'و',
+      'ة': 'ه'
+    };
+
+    function normalizeWithMap(original) {
+      let norm = '';
+      const map = []; // map[normIdx] = originalIdx
+      let i = 0;
+      let prevWasSpace = true;
+
+      while (i < original.length) {
+        // Strip inline footnote markers like (1) or (12)
+        if (original[i] === '(') {
+          const rest = original.slice(i);
+          const m = rest.match(/^\(\d+\)/);
+          if (m) {
+            i += m[0].length;
+            continue;
+          }
+        }
+        const ch = original[i];
+        // Skip tatweel and diacritics / Quranic marks / zero-width
+        if (ch === '\u0640' || DIACRITIC_RE.test(ch)) {
+          i++;
+          continue;
+        }
+        if (/\s/.test(ch)) {
+          if (!prevWasSpace) {
+            norm += ' ';
+            map.push(i);
+            prevWasSpace = true;
+          }
+          i++;
+          continue;
+        }
+        const folded = FOLD_MAP[ch] || ch.toLowerCase();
+        norm += folded;
+        map.push(i);
+        prevWasSpace = false;
+        i++;
+      }
+
+      if (norm.endsWith(' ')) {
+        norm = norm.slice(0, -1);
+        map.pop();
+      }
+      return { norm, map };
+    }
+
+    // Extend match end over trailing diacritics so harakat are never split from their letter
+    function findHighlightedSpan(original, queryNorm) {
+      const { norm, map } = normalizeWithMap(original);
+      const idx = norm.indexOf(queryNorm);
+      if (idx === -1) return null;
+      const startOrig = map[idx];
+      let endOrig = map[idx + queryNorm.length - 1] + 1;
+      while (endOrig < original.length && (DIACRITIC_RE.test(original[endOrig]) || original[endOrig] === '\u0640')) {
+        endOrig++;
+      }
+      return { startOrig, endOrig, norm };
+    }
+
+    function renderHighlightedSnippet(original, queryNorm, windowed = false) {
+      const match = findHighlightedSpan(original, queryNorm);
+      if (!match) return escapeHtml(stripInlineRefs(original));
+      let { startOrig, endOrig } = match;
+
+      let sliceStart = 0;
+      let sliceEnd = original.length;
+      if (windowed) {
+        sliceStart = Math.max(0, startOrig - 40);
+        sliceEnd = Math.min(original.length, endOrig + 100);
+        // Word-boundary snapping
+        if (sliceStart > 0) {
+          const sp = original.lastIndexOf(' ', sliceStart);
+          if (sp > Math.max(0, startOrig - 58)) sliceStart = sp + 1;
+        }
+        if (sliceEnd < original.length) {
+          const sp = original.indexOf(' ', sliceEnd);
+          if (sp !== -1 && sp < sliceEnd + 20) sliceEnd = sp;
+        }
+      }
+
+      const prefix = (sliceStart > 0 ? '…' : '') + escapeHtml(original.slice(sliceStart, startOrig));
+      const hit = escapeHtml(original.slice(startOrig, endOrig));
+      const suffix = escapeHtml(original.slice(endOrig, sliceEnd)) + (sliceEnd < original.length ? '…' : '');
+      return `${prefix}<mark class="ar-hl">${hit}</mark>${suffix}`;
+    }
+
+    // =========================================================================
+    // 3. OFFLINE TARGETED QURAN ENGINE (WITH BASMALA HEADER RULE)
+    // =========================================================================
+    const BASMALA = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+    const QURAN_DATA = {
+      1: {
+        name: 'الفاتحة',
+        ayahs: {
+          1: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+          2: 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ',
+          3: 'الرَّحْمَٰنِ الرَّحِيمِ',
+          4: 'مَالِكِ يَوْمِ الدِّينِ',
+          5: 'إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ',
+          6: 'اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ',
+          7: 'صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ'
+        }
+      },
+      2: {
+        name: 'البقرة',
+        ayahs: {
+          255: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَّهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَن ذَا الَّذِي يَشْفَعُ عِندَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ'
+        }
+      },
+      9: {
+        name: 'التوبة',
+        ayahs: {
+          1: 'بَرَاءَةٌ مِّنَ اللَّهِ وَرَسُولِهِ إِلَى الَّذِينَ عَاهَدتُّم مِّنَ الْمُشْرِكِينَ',
+          2: 'فَسِيحُوا فِي الْأَرْضِ أَرْبَعَةَ أَشْهُرٍ وَاعْلَمُوا أَنَّكُمْ غَيْرُ مُعْجِزِي اللَّهِ ۙ وَأَنَّ اللَّهَ مُخْزِي الْكَافِرِينَ'
+        }
+      },
+      87: {
+        name: 'الأعلى',
+        ayahs: {
+          1: 'سَبِّحِ اسْمَ رَبِّكَ الْأَعْلَى',
+          2: 'الَّذِي خَلَقَ فَسَوَّىٰ',
+          3: 'وَالَّذِي قَدَّرَ فَهَدَىٰ',
+          4: 'وَالَّذِي أَخْرَجَ الْمَرْعَىٰ',
+          5: 'فَجَعَلَهُ غُثَاءً أَحْوَىٰ'
+        }
+      },
+      109: {
+        name: 'الكافرون',
+        ayahs: {
+          1: 'قُلْ يَا أَيُّهَا الْكَافِرُونَ',
+          2: 'لَا أَعْبُدُ مَا تَعْبُدُونَ',
+          3: 'وَلَا أَنتُمْ عَابِدُونَ مَا أَعْبُدُ',
+          4: 'وَلَا أَنَا عَابِدٌ مَّا عَبَدتُّمْ',
+          5: 'وَلَا أَنتُمْ عَابِدُونَ مَا أَعْبُدُ',
+          6: 'لَكُمْ دِينُكُمْ وَلِيَ دِينِ'
+        }
+      },
+      112: {
+        name: 'الإخلاص',
+        ayahs: {
+          1: 'قُلْ هُوَ اللَّهُ أَحَدٌ',
+          2: 'اللَّهُ الصَّمَدُ',
+          3: 'لَمْ يَلِدْ وَلَمْ يُولَدْ',
+          4: 'وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ'
+        }
+      },
+      113: {
+        name: 'الفلق',
+        ayahs: {
+          1: 'قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ',
+          2: 'مِن شَرِّ مَا خَلَقَ',
+          3: 'وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ',
+          4: 'وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ',
+          5: 'وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ'
+        }
+      },
+      114: {
+        name: 'الناس',
+        ayahs: {
+          1: 'قُلْ أَعُوذُ بِرَبِّ النَّاسِ',
+          2: 'مَلِكِ النَّاسِ',
+          3: 'إِلَٰهِ النَّاسِ',
+          4: 'مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ',
+          5: 'الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ',
+          6: 'مِنَ الْجِنَّةِ وَالنَّاسِ'
+        }
+      }
+    };
+
+    function resolveQuranRanges(refs) {
+      return refs.map(ref => {
+        const surah = QURAN_DATA[ref.surahNumber];
+        if (!surah) return null;
+        // Separate Basmala header ONLY when startAyah == 1 and NOT Al-Fatiha (1) nor At-Tawbah (9)
+        const separateBasmala = (ref.startAyah === 1 && ref.surahNumber !== 1 && ref.surahNumber !== 9);
+        const verses = [];
+        for (let a = ref.startAyah; a <= ref.endAyah; a++) {
+          if (surah.ayahs[a]) {
+            verses.push({ number: a, text: surah.ayahs[a] });
+          }
+        }
+        return {
+          surahNumber: ref.surahNumber,
+          surahName: surah.name,
+          startAyah: ref.startAyah,
+          endAyah: ref.endAyah,
+          separateBasmala,
+          verses
+        };
+      }).filter(Boolean);
+    }
+
+    // =========================================================================
+    // 4. SINGLE MASTER CATALOG (ZERO DUPLICATION ACROSS 4 MODULES)
+    // =========================================================================
+    const MASTER_ZIKERS = {
+      1: {
+        id: 1,
+        name: 'أذكار الصباح (1)',
+        subtitle: 'تُقال من طلوع الفجر إلى طلوع الشمس',
+        isImportant: false,
+        hasCounter: true,
+        items: [
+          {
+            id: 'z1-h1',
+            hasTitle: true,
+            matn: 'آيَةُ الكُرْسِيِّ\nقراءة آية الكرسي مرة واحدة في الصباح (1) فإنها حرزٌ من الشيطان حتى يمسي.',
+            isnad: '(1) رواه النسائي في الكبرى وصححه الألباني: «من قرأها حين يصبح أُجير من الجن حتى يمسي، ومن قرأها حين يمسي أُجير منهم حتى يصبح».',
+            repeatCount: 1,
+            quranReferences: [{ surahNumber: 2, startAyah: 255, endAyah: 255 }],
+            companionSession: { bookId: 'b1', sessionId: 'b1-v1-s2', label: 'شرح الشيخ لفضل آية الكرسي' }
+          },
+          {
+            id: 'z1-h2',
+            hasTitle: true,
+            matn: 'سَيِّدُ الاستِغْفار\nاللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ (1)، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ (2).',
+            isnad: '(1) أبوء: أعترف وأقرّ بنعمتك عليّ.\n(2) رواه البخاري (6306): «من قالها من النهار موقنًا بها فمات من يومه قبل أن يمسي فهو من أهل الجنة».',
+            repeatCount: 1,
+            companionSession: { bookId: 'b1', sessionId: 'b1-v1-s1', label: 'تأملات في سيد الاستغفار' }
+          },
+          {
+            id: 'z1-h3',
+            hasTitle: true,
+            matn: 'المُعَوِّذاتُ الثلاث\nقراءة سورة الإخلاص والفلق والناس ثلاث مرات حين يصبح (1).',
+            isnad: '(1) رواه أبو داود (5082) والترمذي (3575) وصححه: «تكفيك من كل شيء».',
+            repeatCount: 3,
+            quranReferences: [
+              { surahNumber: 112, startAyah: 1, endAyah: 4 },
+              { surahNumber: 113, startAyah: 1, endAyah: 5 },
+              { surahNumber: 114, startAyah: 1, endAyah: 6 }
+            ]
+          },
+          {
+            id: 'z1-h4',
+            hasTitle: false,
+            matn: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ (1).',
+            isnad: '(1) رواه مسلم (2692): «من قال حين يصبح وحين يمسي: سبحان الله وبحمده مئة مرة، لم يأتِ أحد يوم القيامة بأفضل مما جاء به إلا أحد قال مثل ما قال أو زاد عليه».',
+            repeatCount: 100
+          }
+        ]
+      },
+      2: {
+        id: 2,
+        name: 'أذكار المساء',
+        subtitle: 'تُقال من بعد العصر إلى غروب الشمس',
+        isImportant: false,
+        hasCounter: true,
+        items: [
+          {
+            id: 'z2-h1',
+            hasTitle: true,
+            matn: 'ذِكْرُ الإِمساءِ والتَّوكُّل\nأَمْسَيْنَا وَأَمْسَى المُلْكُ لِلَّهِ، وَالحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ المُلْكُ وَلَهُ الحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَٰذِهِ اللَّيْلَةِ وَخَيْرَ مَا بَعْدَهَا (1)، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَٰذِهِ اللَّيْلَةِ وَشَرِّ مَا بَعْدَهَا، رَبِّ أَعُوذُ بِكَ مِنَ الكَسَلِ وَسُوءِ الكِبَرِ (2).',
+            isnad: '(1) رواه مسلم (2723) من حديث عبد الله بن مسعود رضي الله عنه.\n(2) سوء الكبر: الخرف والضعف وذهاب العقل عند الهرم.',
+            repeatCount: 1
+          },
+          {
+            id: 'z2-h2',
+            hasTitle: false,
+            matn: 'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ (1).',
+            isnad: '(1) رواه مسلم (2709): «من قال حين يمسي ثلاث مرات لم يضره حُمة تلك الليلة».',
+            repeatCount: 3
+          },
+          {
+            id: 'z2-h3',
+            hasTitle: true,
+            matn: 'المُعَوِّذاتُ في المساء\nقراءة الإخلاص والفلق والناس ثلاث مرات حين يمسي (1).',
+            isnad: '(1) رواه أبو داود والترمذي: تكفي العبد من كل شرٍّ بإذن الله.',
+            repeatCount: 3,
+            quranReferences: [
+              { surahNumber: 112, startAyah: 1, endAyah: 4 },
+              { surahNumber: 113, startAyah: 1, endAyah: 5 },
+              { surahNumber: 114, startAyah: 1, endAyah: 6 }
+            ]
+          }
+        ]
+      },
+      3: {
+        id: 3,
+        name: 'أذكار النوم',
+        subtitle: 'عند أخذ المضجع ليلاً',
+        isImportant: false,
+        hasCounter: true,
+        items: [
+          {
+            id: 'z3-h1',
+            hasTitle: false,
+            matn: 'بِاسْمِكَ رَبِّي وَضَعْتُ جَنْبِي وَبِكَ أَرْفَعُهُ، إِنْ أَمْسَكْتَ نَفْسِي فَارْحَمْهَا، وَإِنْ أَرْسَلْتَهَا فَاحْفَظْهَا بِمَا تَحْفَظُ بِهِ عِبَادَكَ الصَّالِحِينَ (1).',
+            isnad: '(1) متفق عليه: البخاري (6320) ومسلم (2714).',
+            repeatCount: 1
+          },
+          {
+            id: 'z3-h2',
+            hasTitle: true,
+            matn: 'التسبيحُ عند النوم\nسُبْحَانَ اللَّهِ (٣٣) وَالحَمْدُ لِلَّهِ (٣٣) وَاللَّهُ أَكْبَرُ (٣٤) (1).',
+            isnad: '(1) متفق عليه من وصية النبي ﷺ لعلي وفاطمة رضي الله عنهما: «فهو خير لكما من خادم».',
+            repeatCount: 33
+          }
+        ]
+      },
+      5: {
+        id: 5,
+        name: 'الأذكار بعد السلام من الصلاة',
+        subtitle: 'السنن الثابتة دبر الصلوات المكتوبات',
+        isImportant: false,
+        hasCounter: true,
+        items: [
+          {
+            id: 'z5-h1',
+            hasTitle: false,
+            matn: 'أَسْتَغْفِرُ اللَّهَ (ثلاثًا)، اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الجَلَالِ وَالإِكْرَامِ (1).',
+            isnad: '(1) رواه مسلم (591) من حديث ثوبان رضي الله عنه.',
+            repeatCount: 3
+          },
+          {
+            id: 'z5-h2',
+            hasTitle: true,
+            matn: 'آية الكرسي دبر كل صلاة\nقراءة آية الكرسي عقب كل صلاة مكتوبة (1).',
+            isnad: '(1) رواه النسائي في السنن الكبرى (9928): «من قرأ آية الكرسي دبر كل صلاة مكتوبة لم يمنعه من دخول الجنة إلا أن يموت».',
+            repeatCount: 1,
+            quranReferences: [{ surahNumber: 2, startAyah: 255, endAyah: 255 }],
+            companionSession: { bookId: 'b1', sessionId: 'b1-v1-s2', label: 'استمع لشرح الشيخ للآية' }
+          }
+        ]
+      },
+      12: {
+        id: 12,
+        name: 'جوامع الدعاء النبوي',
+        subtitle: 'قراءة وتدبر — بدون عدّاد',
+        isImportant: false,
+        hasCounter: false,
+        items: [
+          {
+            id: 'z12-h1',
+            hasTitle: true,
+            matn: 'دعاءُ الدُّنيا والآخِرة\nرَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ (1).',
+            isnad: '(1) متفق عليه: كان أكثر دعاء النبي ﷺ.',
+            repeatCount: 1
+          },
+          {
+            id: 'z12-h2',
+            hasTitle: true,
+            matn: 'سؤالُ الهُدى والتُّقى\nاللَّهُمَّ إِنِّي أَسْأَلُكَ الهُدَى وَالتُّقَى وَالعَفَافَ وَالغِنَى (1).',
+            isnad: '(1) رواه مسلم (2721) عن ابن مسعود رضي الله عنه.',
+            repeatCount: 1
+          }
+        ]
+      },
+      // SALAWAT READINGS (hasCounter: false, pure Quranic ranges)
+      21: {
+        id: 21,
+        name: 'القراءة في صلاة الوتر',
+        subtitle: 'السنن الثابتة في الركعات الثلاث',
+        isImportant: false,
+        hasCounter: false,
+        items: [
+          {
+            id: 'z21-h1',
+            hasTitle: true,
+            matn: 'سُورُ الوِتْرِ الثَّلاث\nكان النبي ﷺ يقرأ في الركعة الأولى بسورة الأعلى، وفي الثانية بسورة الكافرون، وفي الثالثة بسورة الإخلاص (1).',
+            isnad: '(1) رواه أحمد وأبو داود والنسائي وصححه الألباني عن أُبيّ بن كعب رضي الله عنه.',
+            repeatCount: 1,
+            quranReferences: [
+              { surahNumber: 87, startAyah: 1, endAyah: 5 },
+              { surahNumber: 109, startAyah: 1, endAyah: 6 },
+              { surahNumber: 112, startAyah: 1, endAyah: 4 }
+            ]
+          }
+        ]
+      },
+      22: {
+        id: 22,
+        name: 'القراءة في الفاتحة ومواضع الاستعاذة',
+        subtitle: 'مقارنة أحكام البسملة (الفاتحة والتوبة)',
+        isImportant: false,
+        hasCounter: false,
+        items: [
+          {
+            id: 'z22-h1',
+            hasTitle: true,
+            matn: 'سورة الفاتحة وبداية سورة التوبة\nتُقرأ الفاتحة في كل ركعة وبسملتها آية منها، أما سورة التوبة فتُفتتح بلا بسملة (1).',
+            isnad: '(1) يُظهر هذا الموضع دقة محرك الآيات المحلي في فصل البسملة عن السور المعتادة وعدم إضافتها لبداية التوبة أو تكرارها في الفاتحة.',
+            repeatCount: 1,
+            quranReferences: [
+              { surahNumber: 1, startAyah: 1, endAyah: 7 },
+              { surahNumber: 9, startAyah: 1, endAyah: 2 }
+            ]
+          }
+        ]
+      },
+      // SHARED TRAVEL TOPICS (IDs 36..46, 65..72 — ZERO DUPLICATION across Daily Azkar, Omra, Elhaj!)
+      36: {
+        id: 36,
+        name: 'دعاء السفر والركوب',
+        subtitle: 'موضوع مشترك (الأذكار اليومية • العمرة • الحج)',
+        isImportant: false,
+        hasCounter: true,
+        isSharedTravel: true,
+        items: [
+          {
+            id: 'z36-h1',
+            hasTitle: true,
+            matn: 'دُعاءُ السَّفَر\nاللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَٰذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ (1)، وَإِنَّا إِلَى رَبِّنَا لَمُنْقَلِبُونَ، اللَّهُمَّ إِنَّا نَسْأَلُكَ فِي سَفَرِنَا هَٰذَا البِرَّ وَالتَّقْوَى، وَمِنَ العَمَلِ مَا تَرْضَى (2).',
+            isnad: '(1) مقرنين: مطيقين له وقادرين عليه.\n(2) رواه مسلم (1342) من حديث ابن عمر رضي الله عنهما.',
+            repeatCount: 1
+          }
+        ]
+      },
+      41: {
+        id: 41,
+        name: 'دعاء نزول المنزل في السفر',
+        subtitle: 'موضوع مشترك (الأذكار اليومية • العمرة • الحج)',
+        isImportant: false,
+        hasCounter: true,
+        isSharedTravel: true,
+        items: [
+          {
+            id: 'z41-h1',
+            hasTitle: false,
+            matn: 'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ (1).',
+            isnad: '(1) رواه مسلم (2708): «من نزل منزلاً ثم قالها لم يضره شيء حتى يرتحل من منزله ذلك».',
+            repeatCount: 1
+          }
+        ]
+      },
+      // OMRA RITES (also reused in Elhaj)
+      50: {
+        id: 50,
+        name: 'الإحرام والتلبية من الميقات',
+        subtitle: 'بداية الدخول في النسك',
+        isImportant: true,
+        hasCounter: true,
+        items: [
+          {
+            id: 'z50-h1',
+            hasTitle: true,
+            matn: 'التَّلْبِيَةُ النَّبَوِيَّة\nلَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الحَمْدَ وَالنِّعْمَةَ لَكَ وَالمُلْكَ، لَا شَرِيكَ لَكَ (1).',
+            isnad: '(1) متفق عليه من حديث عبد الله بن عمر رضي الله عنهما.',
+            repeatCount: 3,
+            companionSession: { bookId: 'b2', sessionId: 'b2-s1', label: 'فقه الميقات والإحرام (درس مباشر)' }
+          }
+        ]
+      },
+      52: {
+        id: 52,
+        name: 'الطواف بين الركن اليماني والحجر الأسود',
+        subtitle: 'أعمال الطواف السبعة',
+        isImportant: true,
+        hasCounter: true,
+        items: [
+          {
+            id: 'z52-h1',
+            hasTitle: true,
+            matn: 'بين الرُّكنِ اليماني والحَجَرِ الأسوَد\nرَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ (1).',
+            isnad: '(1) رواه أبو داود (1892) وحسنه الألباني عن عبد الله بن السائب رضي الله عنه.',
+            repeatCount: 7
+          }
+        ]
+      },
+      54: {
+        id: 54,
+        name: 'الوقوف على الصفا والمروة',
+        subtitle: 'الذكر والتكبير في السعي',
+        isImportant: false,
+        hasCounter: true,
+        items: [
+          {
+            id: 'z54-h1',
+            hasTitle: true,
+            matn: 'الذِّكْرُ على الصَّفا والمَرْوَة\nلَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ المُلْكُ وَلَهُ الحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ أَنْجَزَ وَعْدَهُ وَنَصَرَ عَبْدَهُ وَهَزَمَ الأَحْزَابَ وَحْدَهُ (1).',
+            isnad: '(1) رواه مسلم (1218) في حديث جابر الطويل: يقولها ثلاث مرات ويدعو بينها.',
+            repeatCount: 3
+          }
+        ]
+      },
+      // HAJJ PILLAR DAYS (isImportant: true, linked to Dhul-Hijjah 8..13)
+      60: {
+        id: 60,
+        name: 'يوم التروية (٨ ذو الحجة) — التوجه إلى منى',
+        subtitle: 'ركن ومعلم رئيسي في رحلة الحج',
+        isImportant: true,
+        hasCounter: false,
+        hajjDay: 8,
+        items: [
+          {
+            id: 'z60-h1',
+            hasTitle: true,
+            matn: 'أعمالُ يوم التَّروية\nيُحرم المتمتع بالحج ضحى اليوم الثامن، ويتوجه إلى منى فيصلي بها الظهر والعصر والمغرب والعشاء قصرًا بلا جمع، ويبيت بها مكثرًا من التلبية (1).',
+            isnad: '(1) ثابت في حديث جابر رضي الله عنه عند مسلم في صفة حجة النبي ﷺ.',
+            repeatCount: 1,
+            companionSession: { bookId: 'b2', sessionId: 'b2-s2', label: 'أحكام التروية وعرفة' }
+          }
+        ]
+      },
+      61: {
+        id: 61,
+        name: 'يوم عرفة (٩ ذو الحجة) — خير الدعاء',
+        subtitle: 'الحج عرفة — أعظم مواقف النسك',
+        isImportant: true,
+        hasCounter: true,
+        hajjDay: 9,
+        items: [
+          {
+            id: 'z61-h1',
+            hasTitle: true,
+            matn: 'خَيْرُ الدُّعاءِ يوم عرفة\nلَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ المُلْكُ وَلَهُ الحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ (1).',
+            isnad: '(1) رواه الترمذي (3585) وحسنه الألباني: «خير الدعاء دعاء يوم عرفة، وخير ما قلت أنا والنبيون من قبلي...».',
+            repeatCount: 10,
+            companionSession: { bookId: 'b2', sessionId: 'b2-s2', label: 'أحكام التروية وعرفة' }
+          }
+        ]
+      },
+      62: {
+        id: 62,
+        name: 'المشعر الحرام بالمزدلفة (ليلة ١٠ ذو الحجة)',
+        subtitle: 'المبيت والذكر بعد الفجر حتى الإسفار',
+        isImportant: true,
+        hasCounter: true,
+        hajjDay: 10,
+        items: [
+          {
+            id: 'z62-h1',
+            hasTitle: true,
+            matn: 'الذِّكرُ عند المشعر الحرام\nيستقبل القبلة بعد صلاة الفجر فيحمد الله ويكبره ويهلله ويوحده حتى يسفر جدًا قبل طلوع الشمس (1).',
+            isnad: '(1) رواه مسلم (1218) من حديث جابر بن عبد الله رضي الله عنهما.',
+            repeatCount: 3
+          }
+        ]
+      },
+      63: {
+        id: 63,
+        name: 'يوم النحر وأيام التشريق (١٠–١٣ ذو الحجة) — الرمي',
+        subtitle: 'التكبير مع كل حصاة عند الجمرات',
+        isImportant: true,
+        hasCounter: true,
+        hajjDay: 11,
+        items: [
+          {
+            id: 'z63-h1',
+            hasTitle: true,
+            matn: 'التكبيرُ عند رمي الجمرات\nاللَّهُ أَكْبَرُ — مع كل حصاة من الحصيات السبع في كل جمرة (1).',
+            isnad: '(1) رواه البخاري (1751): كان ابن عمر رضي الله عنهما يرمي الجمرة بسبع حصيات يكبر على إثر كل حصاة، ويسند ذلك إلى النبي ﷺ.',
+            repeatCount: 7
+          }
+        ]
+      }
+    };
+
+    // Module Partitions by ID list (Zero Duplication!)
+    const MODULE_PARTITIONS = {
+      azkar:   { title: 'الأذكار اليومية', totalCatalogCount: 43, ids: [1, 2, 3, 5, 12, 36, 41] },
+      salawat: { title: 'القراءة في الصلوات', totalCatalogCount: 11, ids: [21, 22] },
+      omra:    { title: 'دليل العمرة', totalCatalogCount: 32, ids: [36, 41, 50, 52, 54] },
+      elhaj:   { title: 'دليل الحج', totalCatalogCount: 37, ids: [36, 41, 50, 52, 60, 61, 62, 63] }
+    };
+
+    // =========================================================================
+    // 5. BOOKS & LESSONS MODULE (OPTIONAL VOLUMES + FLEXIBLE MEDIA)
+    // =========================================================================
+    const BOOKS_CATALOG = [
+      {
+        id: 'b1',
+        title: 'شرح صحيح الأذكار النبوية',
+        subtitle: 'سلسلة علمية مؤصلة في فقه الذكر والدعاء',
+        authorName: 'الشيخ د. وليد بن أمين الرفاعي',
+        description: 'يتناول الكتاب شرح ألفاظ الأذكار الثابتة في السنة وتخريجها واستنباط فوائدها الإيمانية، مرتبًا على مجلدين.',
+        lastSyncedAt: '٢٠٢٦/١٢/٠٨ • ١٤:٢٠',
+        volumes: [
+          {
+            id: 'b1-v1',
+            bookId: 'b1',
+            order: 1,
+            title: 'المجلد الأول: أذكار اليوم والليلة',
+            sessions: [
+              {
+                id: 'b1-v1-s1',
+                bookId: 'b1',
+                volumeId: 'b1-v1',
+                order: 1,
+                title: 'الدرس ١: فقه سيد الاستغفار وحقيقة العبودية',
+                durationSeconds: 1420,
+                audioUrl: 'stream://audio/b1-v1-s1.m4a',
+                videoUrl: 'stream://video/b1-v1-s1.m3u8',
+                summaryOrContent: 'يُعدّ سيد الاستغفار أجمع صيغ التوبة في السنة النبوية (1)، لأنه يفتتح بتوحيد الربوبية والألوهية ثم الإقرار بالعبودية والعهد، والاعتراف بالنعمة والذنب معًا (2).',
+                footnotes: '(1) انظر: صحيح البخاري، كتاب الدعوات، باب أفضل الاستغفار.\n(2) قال ابن القيم: جمع بين الاعتراف بالنعمة والاعتراف بالجناية، وهو لبّ الانكسار بين يدي الله.',
+                linkedZikerId: 1
+              },
+              {
+                id: 'b1-v1-s2',
+                bookId: 'b1',
+                volumeId: 'b1-v1',
+                order: 2,
+                title: 'الدرس ٢: أعظم آية في كتاب الله (آية الكرسي)',
+                durationSeconds: 1865,
+                audioUrl: 'stream://audio/b1-v1-s2.m4a',
+                videoUrl: null,
+                summaryOrContent: 'اشتملت آية الكرسي على عشر جمل عظيمة في توحيد الأسماء والصفات (1)، وتُشرع قراءتها في الصباح والمساء ودبر كل صلاة مكتوبة وعند النوم لتحصين القلب والبدن (2).',
+                footnotes: '(1) رواه مسلم (810) عن أُبيّ بن كعب رضي الله عنه.\n(2) قارن بين مواضعها الأربعة في الأذكار اليومية.',
+                quranReferences: [{ surahNumber: 2, startAyah: 255, endAyah: 255 }],
+                linkedZikerId: 1
+              }
+            ]
+          },
+          {
+            id: 'b1-v2',
+            bookId: 'b1',
+            order: 2,
+            title: 'المجلد الثاني: أذكار الصلاة والمعوذات',
+            sessions: [
+              {
+                id: 'b1-v2-s1',
+                bookId: 'b1',
+                volumeId: 'b1-v2',
+                order: 3,
+                title: 'الدرس ٣: أسرار المعوذات في التحصين النبوي',
+                durationSeconds: 1180,
+                audioUrl: null,
+                videoUrl: 'stream://video/b1-v2-s1.mp4',
+                summaryOrContent: 'الاستعاذة برب الفلق ورب الناس تجمع الوقاية من الشرور الظاهرة والباطنة (1)، ولذلك أمر النبي ﷺ بقراءتها ثلاثًا صباحًا ومساءً.',
+                footnotes: '(1) شرح المعوذتين لابن القيم رحمه الله.',
+                quranReferences: [
+                  { surahNumber: 113, startAyah: 1, endAyah: 5 },
+                  { surahNumber: 114, startAyah: 1, endAyah: 6 }
+                ],
+                linkedZikerId: 2
+              }
+            ]
+          }
+        ],
+        sessions: []
+      },
+      {
+        id: 'b2',
+        title: 'فقه الحج والعمرة المختصر',
+        subtitle: 'دليل عملي مباشر بدون مجلدات (Direct Sessions)',
+        authorName: 'الشيخ د. وليد بن أمين الرفاعي',
+        description: 'مثال للكتب التي لا تحتوي على مجلدات — يتجاوز التطبيق مستوى المجلدات تلقائيًا ويعرض الدروس مباشرة.',
+        lastSyncedAt: '٢٠٢٦/١٢/٠٨ • ١٤:٢٠',
+        volumes: [], // EMPTY -> skips Volumes screen directly to Sessions!
+        sessions: [
+          {
+            id: 'b2-s1',
+            bookId: 'b2',
+            volumeId: null,
+            order: 1,
+            title: 'المجلس ١: أحكام المواقيت والإحرام والتلبية',
+            durationSeconds: 940,
+            audioUrl: 'stream://audio/b2-s1.mp3',
+            videoUrl: 'stream://video/b2-s1.mp4',
+            summaryOrContent: 'من جاوز الميقات مريدًا النسك وجب عليه الإحرام منه (1)، ويستحب الإكثار من التلبية برفع الصوت للرجال وخفضه للنساء.',
+            footnotes: '(1) متفق عليه في توقيت المواقيت المكانية.',
+            linkedZikerId: 50
+          },
+          {
+            id: 'b2-s2',
+            bookId: 'b2',
+            volumeId: null,
+            order: 2,
+            title: 'المجلس ٢: فقه يوم التروية والوقوف بعرفة (نصي فقط)',
+            durationSeconds: null,
+            audioUrl: null,
+            videoUrl: null, // Text-only session!
+            summaryOrContent: 'يبدأ وقت الوقوف بعرفة من زوال شمس اليوم التاسع من ذي الحجة إلى طلوع فجر يوم النحر (1)، ويكثر الحاج من التهليل والدعاء مستقبل القبلة.',
+            footnotes: '(1) هذا الدرس نصي فقط (Text-Only) لإثبات مرونة مزيج الوسائط.',
+            linkedZikerId: 61
+          }
+        ]
+      }
+    ];
+
+    function getAllSessions(book) {
+      if (book.volumes && book.volumes.length > 0) {
+        return book.volumes.flatMap(v => v.sessions);
+      }
+      return book.sessions || [];
+    }
+
+    // =========================================================================
+    // 6. UNIFIED SEARCH ENGINE (7-LEVEL PRIORITY + DEDUPLICATION)
+    // =========================================================================
+    function executeUnifiedSearch(rawQuery, scope) {
+      const { norm: qNorm } = normalizeWithMap(rawQuery);
+      if (qNorm.length < 2) return { queryNorm: qNorm, results: [], booksSkippedOffline: false };
+
+      const results = [];
+      const seenZikerIds = new Set();
+      const booksAvailable = state.networkMode !== 'offline-nocache';
+
+      // A. Search Azkar Catalog (Deduplicated by ziker.id across all 4 modules!)
+      if (scope === 'all' || scope === 'azkar') {
+        Object.values(MASTER_ZIKERS).forEach(z => {
+          if (seenZikerIds.has(z.id)) return;
+          seenZikerIds.add(z.id);
+
+          const cleanTitle = stripInlineRefs(z.name);
+          if (findHighlightedSpan(cleanTitle, qNorm)) {
+            results.push({
+              priority: 1,
+              typeLabel: 'عنوان ذكر',
+              badge: z.isSharedTravel ? 'سفر مشترك' : (z.hasCounter ? 'أذكار' : 'قراءة'),
+              titleHtml: renderHighlightedSnippet(cleanTitle, qNorm, false),
+              snippetHtml: escapeHtml(z.subtitle),
+              route: { screen: 'ziker-detail', params: { zikerId: z.id } }
+            });
+          }
+
+          z.items.forEach(h => {
+            const lines = h.matn.split('\n');
+            const hTitle = h.hasTitle ? lines[0] : null;
+            const hBody = h.hasTitle ? lines.slice(1).join(' ') : h.matn;
+
+            if (hTitle && findHighlightedSpan(hTitle, qNorm)) {
+              // Title match suppresses duplicate body match within same Hadith!
+              results.push({
+                priority: 5,
+                typeLabel: 'عنوان حديث',
+                badge: stripInlineRefs(z.name),
+                titleHtml: renderHighlightedSnippet(hTitle, qNorm, false),
+                snippetHtml: escapeHtml(stripInlineRefs(hBody).slice(0, 95)) + '…',
+                route: { screen: 'ziker-detail', params: { zikerId: z.id, focusHadithId: h.id } }
+              });
+            } else if (findHighlightedSpan(hBody, qNorm)) {
+              results.push({
+                priority: 6,
+                typeLabel: 'متن حديث',
+                badge: stripInlineRefs(z.name),
+                titleHtml: escapeHtml(hTitle || stripInlineRefs(z.name)),
+                snippetHtml: renderHighlightedSnippet(stripInlineRefs(hBody), qNorm, true),
+                route: { screen: 'ziker-detail', params: { zikerId: z.id, focusHadithId: h.id } }
+              });
+            }
+          });
+        });
+      }
+
+      // B. Search Books Catalog (if cached / online)
+      if ((scope === 'all' || scope === 'books') && booksAvailable) {
+        BOOKS_CATALOG.forEach(book => {
+          if (findHighlightedSpan(book.title, qNorm)) {
+            results.push({
+              priority: 2,
+              typeLabel: 'كتاب',
+              badge: book.volumes.length ? `${toArNum(book.volumes.length)} مجلدات` : 'دروس مباشرة',
+              titleHtml: renderHighlightedSnippet(book.title, qNorm, false),
+              snippetHtml: escapeHtml(book.subtitle || book.authorName),
+              route: { screen: 'book-detail', params: { bookId: book.id } }
+            });
+          }
+          book.volumes.forEach(vol => {
+            if (findHighlightedSpan(vol.title, qNorm)) {
+              results.push({
+                priority: 3,
+                typeLabel: 'مجلد',
+                badge: book.title,
+                titleHtml: renderHighlightedSnippet(vol.title, qNorm, false),
+                snippetHtml: `${toArNum(vol.sessions.length)} دروس`,
+                route: { screen: 'book-detail', params: { bookId: book.id, volumeId: vol.id } }
+              });
+            }
+          });
+          getAllSessions(book).forEach(sess => {
+            if (findHighlightedSpan(sess.title, qNorm)) {
+              // Suppresses duplicate session body match!
+              results.push({
+                priority: 4,
+                typeLabel: 'درس',
+                badge: book.title,
+                titleHtml: renderHighlightedSnippet(sess.title, qNorm, false),
+                snippetHtml: escapeHtml(stripInlineRefs(sess.summaryOrContent || '').slice(0, 85)) + '…',
+                route: { screen: 'session', params: { bookId: book.id, sessionId: sess.id } }
+              });
+            } else if (sess.summaryOrContent && findHighlightedSpan(sess.summaryOrContent, qNorm)) {
+              results.push({
+                priority: 7,
+                typeLabel: 'محتوى درس',
+                badge: book.title,
+                titleHtml: escapeHtml(sess.title),
+                snippetHtml: renderHighlightedSnippet(stripInlineRefs(sess.summaryOrContent), qNorm, true),
+                route: { screen: 'session', params: { bookId: book.id, sessionId: sess.id } }
+              });
+            }
+          });
+        });
+      }
+
+      results.sort((a, b) => a.priority - b.priority);
+      return {
+        queryNorm: qNorm,
+        results,
+        booksSkippedOffline: (scope === 'all' || scope === 'books') && !booksAvailable
+      };
+    }
+
+    // =========================================================================
+    // 7. 4-LAYER PRAYER TIMES RELIABILITY ENGINE
+    // =========================================================================
+    const PRAYER_META = [
+      { key: 'fajr',    ar: 'الفجر',   baseUtcMin: 3 * 60 + 18, tomorrowDrift: 1 },
+      { key: 'sunrise', ar: 'الشروق',  baseUtcMin: 4 * 60 + 46, tomorrowDrift: 1 },
+      { key: 'dhuhr',   ar: 'الظهر',   baseUtcMin: 9 * 60 + 52, tomorrowDrift: 0 },
+      { key: 'asr',     ar: 'العصر',   baseUtcMin: 12 * 60 + 38, tomorrowDrift: 0 },
+      { key: 'maghrib', ar: 'المغرب',  baseUtcMin: 14 * 60 + 58, tomorrowDrift: 0 },
+      { key: 'isha',    ar: 'العشاء',  baseUtcMin: 16 * 60 + 19, tomorrowDrift: 0 }
+    ];
+
+    const AUTHORITIES = {
+      egypt: { name: 'الهيئة المصرية العامة للمساحة', fajrAdj: 0, ishaAdj: 0 },
+      umm:   { name: 'تقويم أم القرى (مكة)', fajrAdj: 4, ishaAdj: 12 },
+      mwl:   { name: 'رابطة العالم الإسلامي', fajrAdj: -3, ishaAdj: -2 }
+    };
+
+    const SIM_TIMES_UTC = {
+      morning: { label: 'الصباح',   utcMin: 5 * 60 + 25 },  // 07:25 local (+2)
+      day:     { label: 'العصر',    utcMin: 11 * 60 + 50 }, // 13:50 local (+2)
+      evening: { label: 'المساء',   utcMin: 14 * 60 + 10 }, // 16:10 local (+2)
+      night:   { label: 'بعد العشاء', utcMin: 19 * 60 + 15 } // 21:15 local (+2) -> after Isha!
+    };
+
+    function formatMinutes24(totalMin) {
+      const m = ((totalMin % 1440) + 1440) % 1440;
+      const h = Math.floor(m / 60);
+      const min = m % 60;
+      return `${toArNum(String(h).padStart(2,'0'))}:${toArNum(String(min).padStart(2,'0'))}`;
+    }
+
+    function formatMinutes12(totalMin) {
+      const m = ((totalMin % 1440) + 1440) % 1440;
+      let h = Math.floor(m / 60);
+      const min = m % 60;
+      const suffix = h >= 12 ? 'م' : 'ص';
+      h = h % 12 || 12;
+      return `${toArNum(h)}:${toArNum(String(min).padStart(2,'0'))} ${suffix}`;
+    }
+
+    function computePrayerEngine() {
+      const p = state.prayer;
+      const auth = AUTHORITIES[p.authority];
+      const baseLocationOffsetMin = 120; // Cairo UTC+02:00
+      const dstShiftMin = p.dstMode === 'summer' ? 60 : (p.dstMode === 'winter' ? -60 : 0);
+      const effectiveOffsetMin = baseLocationOffsetMin + dstShiftMin;
+
+      // Trusted server UTC vs. Device UTC (with drift simulation)
+      const trustedNowUtcMin = SIM_TIMES_UTC[state.simTime].utcMin;
+      const deviceNowUtcMin = trustedNowUtcMin + state.clockDriftMin;
+      const clockOffsetMin = trustedNowUtcMin - deviceNowUtcMin; // = -clockDriftMin
+      const hasDriftWarning = Math.abs(clockOffsetMin) >= 2;
+
+      const slots = PRAYER_META.map(slot => {
+        let utcMin = slot.baseUtcMin;
+        if (slot.key === 'fajr') utcMin += auth.fajrAdj;
+        if (slot.key === 'isha') utcMin += auth.ishaAdj;
+        if (slot.key === 'asr' && p.asrMethod === 'hanafi') utcMin += 42;
+        utcMin += (p.tuning[slot.key] || 0); // Per-prayer fine tuning shifts actual UTC instant!
+
+        return {
+          key: slot.key,
+          ar: slot.ar,
+          utcMin,
+          wallMin: utcMin + effectiveOffsetMin,
+          tuning: p.tuning[slot.key] || 0,
+          tomorrowDrift: slot.tomorrowDrift
+        };
+      });
+
+      // Pure UTC subtraction to find next prayer
+      let nextSlot = slots.find(s => s.utcMin > trustedNowUtcMin);
+      let isTomorrowFajr = false;
+      let remainingMin = 0;
+
+      if (nextSlot) {
+        remainingMin = nextSlot.utcMin - trustedNowUtcMin;
+      } else {
+        // After Isha -> target ACTUAL tomorrow's Fajr (includes solar drift, NEVER today+24h!)
+        const fajr = slots[0];
+        const tomorrowFajrUtcMin = fajr.utcMin + 1440 + fajr.tomorrowDrift;
+        nextSlot = {
+          ...fajr,
+          ar: 'فجر الغد',
+          utcMin: tomorrowFajrUtcMin,
+          wallMin: (fajr.utcMin + fajr.tomorrowDrift) + effectiveOffsetMin
+        };
+        remainingMin = tomorrowFajrUtcMin - trustedNowUtcMin;
+        isTomorrowFajr = true;
+      }
+
+      const hasOverride = p.dstMode !== 'auto' || Object.values(p.tuning).some(v => v !== 0);
+
+      return {
+        city: 'القاهرة، مصر',
+        ianaTz: 'Africa/Cairo',
+        baseOffsetHours: 2,
+        effectiveOffsetMin,
+        trustedNowUtcMin,
+        deviceNowUtcMin,
+        clockOffsetMin,
+        hasDriftWarning,
+        slots,
+        nextSlot,
+        isTomorrowFajr,
+        remainingMin,
+        hasOverride,
+        authorityName: auth.name
+      };
+    }
+
+    // =========================================================================
+    // 8. 100% OFFLINE DUAL HIJRI / MILADY CALENDAR & FIQH FASTING ENGINE
+    // =========================================================================
+    const HIJRI_MONTHS = [
+      '', 'محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة',
+      'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'
+    ];
+    const GREG_MONTHS = [
+      '', 'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+      'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+    ];
+    const WEEKDAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+    // Algorithmic Kuwaity / Umm al-Qura tabular offline approximation (100% deterministic offline)
+    function gregToJdn(y, m, d) {
+      const a = Math.floor((14 - m) / 12);
+      const y2 = y + 4800 - a;
+      const m2 = m + 12 * a - 3;
+      return d + Math.floor((153 * m2 + 2) / 5) + 365 * y2 + Math.floor(y2 / 4) - Math.floor(y2 / 100) + Math.floor(y2 / 400) - 32045;
+    }
+
+    function jdnToGreg(jdn) {
+      let a = jdn + 32044;
+      let b = Math.floor((4 * a + 3) / 146097);
+      let c = a - Math.floor((146097 * b) / 4);
+      let d = Math.floor((4 * c + 3) / 1461);
+      let e = c - Math.floor((1461 * d) / 4);
+      let m = Math.floor((5 * e + 2) / 153);
+      const day = e - Math.floor((153 * m + 2) / 5) + 1;
+      const month = m + 3 - 12 * Math.floor(m / 10);
+      const year = 100 * b + d - 4800 + Math.floor(m / 10);
+      return { year, month, day };
+    }
+
+    function hijriToJdn(y, m, d) {
+      return d + Math.ceil(29.5 * (m - 1)) + (y - 1) * 354 + Math.floor((3 + 11 * y) / 30) + 1948440 - 385;
+    }
+
+    function jdnToHijri(jdn) {
+      let l = jdn - 1948440 + 10632;
+      let n = Math.floor((l - 1) / 10631);
+      l = l - 10631 * n + 354;
+      let j = (Math.floor((10985 - l) / 5316)) * (Math.floor((50 * l) / 17719)) + (Math.floor(l / 5670)) * (Math.floor((43 * l) / 15238));
+      l = l - (Math.floor((30 - j) / 15)) * (Math.floor((17719 * j) / 50)) - (Math.floor(j / 16)) * (Math.floor((15238 * j) / 43)) + 29;
+      const month = Math.floor((24 * l) / 709);
+      const day = l - Math.floor((709 * month) / 24);
+      const year = 30 * n + j - 30;
+      return { year, month, day, monthNameAr: HIJRI_MONTHS[month] };
+    }
+
+    function hijriMonthLength(y, m) {
+      const start = hijriToJdn(y, m, 1);
+      const next = m === 12 ? hijriToJdn(y + 1, 1, 1) : hijriToJdn(y, m + 1, 1);
+      return next - start;
+    }
+
+    function gregMonthLength(y, m) {
+      return new Date(y, m, 0).getDate();
+    }
+
+    function jdnToWeekday(jdn) {
+      // JDN 0 was Monday; (jdn + 1) % 7 gives 0=Sun, 1=Mon, ..., 6=Sat
+      return ((jdn + 1) % 7 + 7) % 7;
+    }
+
+    // Fiqh-Accurate Occasions & Sunnah Fasting Engine (with authentic exclusions!)
+    function getFiqhOccasions(hMonth, hDay, weekday) {
+      const list = [];
+      const isEidFitr = (hMonth === 10 && hDay === 1);
+      const isEidAdha = (hMonth === 12 && hDay === 10);
+      const isTashreeq = (hMonth === 12 && hDay >= 11 && hDay <= 13);
+      const isForbiddenFasting = isEidFitr || isEidAdha || isTashreeq;
+
+      // Annual Occasions & Eids
+      if (hMonth === 1 && hDay === 1) list.push({ label: 'رأس السنة الهجرية', kind: 'occasion' });
+      if (hMonth === 1 && hDay === 9) list.push({ label: 'تاسوعاء (صيام سنة)', kind: 'fast' });
+      if (hMonth === 1 && hDay === 10) list.push({ label: 'عاشوراء (صيام سنة)', kind: 'fast' });
+      if (hMonth === 9 && hDay === 1) list.push({ label: 'غرة شهر رمضان المبارك', kind: 'occasion' });
+      if (hMonth === 9 && [21,23,25,27,29].includes(hDay)) list.push({ label: 'ليلة وترية (العشر الأواخر)', kind: 'occasion' });
+      if (isEidFitr) list.push({ label: 'عيد الفطر المبارك (يحرم صيامه)', kind: 'eid' });
+      if (hMonth === 12 && hDay >= 1 && hDay <= 7) list.push({ label: 'عشر ذي الحجة المباركة', kind: 'occasion' });
+      if (hMonth === 12 && hDay === 8) list.push({ label: 'يوم التروية — أعمال الحج', kind: 'hajj', hajjZikerId: 60 });
+      if (hMonth === 12 && hDay === 9) list.push({ label: 'يوم عرفة (صيام سنة لغير الحاج)', kind: 'hajj', hajjZikerId: 61 });
+      if (isEidAdha) list.push({ label: 'عيد الأضحى — يوم النحر (يحرم صيامه)', kind: 'eid', hajjZikerId: 63 });
+      if (isTashreeq) list.push({ label: 'أيام التشريق (يحرم صيامها)', kind: 'forbidden', hajjZikerId: 63 });
+
+      // White Days (13, 14, 15) EXCLUDING 13 Dhul-Hijjah!
+      if ([13, 14, 15].includes(hDay)) {
+        if (hMonth === 12 && hDay === 13) {
+          list.push({ label: 'مُستثنى من الأيام البيض (يوم تشريق)', kind: 'note' });
+        } else {
+          list.push({ label: 'الأيام البيض (صيام سنة)', kind: 'fast' });
+        }
+      }
+
+      // Mondays (1) & Thursdays (4) EXCLUDING Eid al-Fitr, Eid al-Adha, and Tashreeq (11-13 Dhul-Hijjah)!
+      if (weekday === 1 || weekday === 4) {
+        const dayName = weekday === 1 ? 'الاثنين' : 'الخميس';
+        if (isForbiddenFasting) {
+          list.push({ label: `صيام ${dayName} مُستثنى شرعًا للعيد/التشريق`, kind: 'note' });
+        } else if (hMonth !== 9) {
+          list.push({ label: `صيام سنة (${dayName})`, kind: 'fast' });
+        }
+      }
+
+      return list;
+    }
+
+    function getTodayDates() {
+      // Base "Today" = 2026-12-08 (can be overridden by Scenario buttons, e.g., Dhul-Hijjah)
+      const jdn = state.todayJdn;
+      const greg = jdnToGreg(jdn);
+      const hijri = jdnToHijri(jdn + state.hijriOffset);
+      const weekday = jdnToWeekday(jdn);
+      const occasions = getFiqhOccasions(hijri.month, hijri.day, weekday);
+      return { jdn, greg, hijri, weekday, weekdayAr: WEEKDAYS_AR[weekday], occasions };
+    }
+
+    // =========================================================================
+    // 9. APPLICATION STATE
+    // =========================================================================
+    const BASE_TODAY_JDN = gregToJdn(2026, 12, 8);
+
+    const state = {
+      prototype: 'a', // 'a' | 'b' | 'c'
+      screen: 'home',
+      params: {},
+      history: [],
+      // Global Shared Preferences
+      readingScale: 'md', // 'sm' | 'md' | 'lg'
+      hijriOffset: 0,     // -2..+2
+      prefs: {
+        sound: false,
+        haptic: true,
+        autoAdvance: true,
+        reminders: {
+          wakeup:  { label: 'أذكار الاستيقاظ', enabled: true,  time: '05:15' },
+          morning: { label: 'أذكار الصباح',    enabled: true,  time: '06:00' },
+          evening: { label: 'أذكار المساء',    enabled: true,  time: '16:15' },
+          sleep:   { label: 'أذكار النوم',     enabled: true,  time: '22:30' }
+        }
+      },
+      // Edge-case simulators
+      simTime: 'evening', // 'morning' | 'day' | 'evening' | 'night'
+      clockDriftMin: 0,
+      networkMode: 'online', // 'online' | 'offline-cached' | 'offline-nocache'
+      todayJdn: BASE_TODAY_JDN,
+      // Module runtime states
+      progress: {}, // hadithId -> count
+      mesbaha: {
+        count: 0,
+        phraseIdx: 0,
+        target: 33
+      },
+      search: {
+        query: '',
+        scope: 'all',
+        lastNorm: ''
+      },
+      media: {
+        bookId: 'b1',
+        sessionId: 'b1-v1-s1',
+        audioPlaying: false,
+        videoPlaying: false,
+        audioPos: 245,
+        videoPos: 62,
+        speed: 1.0,
+        buffering: false,
+        error: null
+      },
+      prayer: {
+        dstMode: 'auto', // 'auto' | 'summer' | 'winter'
+        authority: 'egypt',
+        asrMethod: 'majority', // 'majority' | 'hanafi'
+        tuning: { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 }
+      },
+      calendar: {
+        primaryMode: 'hijri', // 'hijri' | 'greg'
+        viewHijriYear: 1448,
+        viewHijriMonth: 12, // Start on Dhul-Hijjah or current month dynamically
+        viewGregYear: 2026,
+        viewGregMonth: 12,
+        selectedJdn: BASE_TODAY_JDN
+      }
+    };
+
+    // Sync initial calendar month to today's Hijri month
+    (() => {
+      const t = jdnToHijri(BASE_TODAY_JDN);
+      state.calendar.viewHijriYear = t.year;
+      state.calendar.viewHijriMonth = t.month;
+    })();
+
+    const TASBEEH_PHRASES = [
+      'سُبْحَانَ اللَّهِ',
+      'الحَمْدُ لِلَّهِ',
+      'اللَّهُ أَكْبَرُ',
+      'لَا إِلَٰهَ إِلَّا اللَّهُ',
+      'أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ'
+    ];
+
+    // =========================================================================
+    // 10. WEB AUDIO SUBTLE FEEDBACK & TOASTS
+    // =========================================================================
+    let audioCtx = null;
+    function playTick(high = false) {
+      if (!state.prefs.sound) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = high ? 780 : 520;
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.08);
+      } catch (e) {}
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('phone-toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    // Simulated playback timer
+    setInterval(() => {
+      if (state.media.audioPlaying && !state.media.buffering) {
+        state.media.audioPos += state.media.speed;
+        updateMediaTimersOnly();
+      } else if (state.media.videoPlaying && !state.media.buffering) {
+        state.media.videoPos += state.media.speed;
+        updateMediaTimersOnly();
+      }
+    }, 1000);
+
+    function formatSecs(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${toArNum(String(m).padStart(2,'0'))}:${toArNum(String(r).padStart(2,'0'))}`;
+    }
+
+    function updateMediaTimersOnly() {
+      const miniTime = document.getElementById('mini-player-time');
+      if (miniTime) miniTime.textContent = formatSecs(state.media.audioPos);
+      const sessAudioTime = document.getElementById('sess-audio-pos');
+      if (sessAudioTime) sessAudioTime.textContent = formatSecs(state.media.audioPos);
+      const sessVideoTime = document.getElementById('sess-video-pos');
+      if (sessVideoTime) sessVideoTime.textContent = formatSecs(state.media.videoPos);
+      const audioBar = document.getElementById('sess-audio-bar');
+      if (audioBar) audioBar.value = Math.min(Number(audioBar.max), Math.floor(state.media.audioPos));
+    }
+
+    // =========================================================================
+    // 11. NAVIGATION & PROTOTYPE CONFIGURATIONS
+    // =========================================================================
+    const PROTOTYPE_META = {
+      a: {
+        badge: 'النموذج أ — Paradigm A',
+        title: 'المِحراب الحي (Living Timeline)',
+        desc: 'يستغني عن الشبكة التقليدية ذات ٨ أزرار لصالح شاشة رئيسية حية تتغير مع وقت اليوم: تبرز العد التنازلي للصلاة التالية، وحالة الصيام السني اليوم، والأذكار المناسبة للوقت بواجهة عدّ مباشرة، مع شريط متابعة الاستماع لدروس الشيخ والمسبحة العمياء.',
+        nav: [
+          { id: 'home',     label: 'اليوم',    icon: '☀️' },
+          { id: 'catalog',  label: 'المكتبة',  icon: '📖' },
+          { id: 'mesbaha',  label: 'المسبحة',  icon: '📿' },
+          { id: 'prayer',   label: 'المواقيت', icon: '🕌' },
+          { id: 'calendar', label: 'التقويم',  icon: '🌙' }
+        ]
+      },
+      b: {
+        badge: 'النموذج ب — Paradigm B',
+        title: 'الموسوعة الدراسية (Scholar\'s Study & Graph)',
+        desc: 'مصمم للقراءة المتعمقة والبحث العلمي: يضع محرك البحث العربي الموحد (بالتطبيع الذكي دون تشكيل) في الصدارة، ويربط الأذكار بالآيات القرآنية المستهدفة وبشروحات الشيخ الصوتية والمرئية في وضع دراسة متزامن خالٍ من التشتيت.',
+        nav: [
+          { id: 'home',    label: 'البحث والوصل', icon: '🔍' },
+          { id: 'books',   label: 'الكتب والدروس', icon: '🎧' },
+          { id: 'catalog', label: 'الأذكار والصلوات', icon: '📜' },
+          { id: 'prayer',  label: 'المواقيت',    icon: '⏱️' },
+          { id: 'more',    label: 'المزيد',      icon: '⚙️' }
+        ]
+      },
+      c: {
+        badge: 'النموذج ج — Paradigm C',
+        title: 'مسار النسك والمواقيت (Journey & Precision)',
+        desc: 'واجهة ليلية عالية التباين للسفر والحرمين: تحوّل معالم الحج والعمرة وأذكار السفر المشتركة إلى خريطة مناسك زمنية مرتبطة بأيام ذي الحجة، مع لوحة تحكم دقيقة لطبقات الموثوقية الأربع لمواقيت الصلاة والتقويم المزدوج.',
+        nav: [
+          { id: 'home',     label: 'القيادة',  icon: '🧭' },
+          { id: 'journey',  label: 'الحج والعمرة', icon: '🕋' },
+          { id: 'prayer',   label: 'المواقيت', icon: '🕰️' },
+          { id: 'calendar', label: 'التقويم',  icon: '📅' },
+          { id: 'more',     label: 'المزيد',   icon: '✦' }
+        ]
+      }
+    };
+
+    function switchPrototype(p) {
+      state.prototype = p;
+      state.screen = 'home';
+      state.params = {};
+      state.history = [];
+      const wrap = document.getElementById('phone-wrapper');
+      wrap.classList.remove('proto-a', 'proto-b', 'proto-c');
+      wrap.classList.add(`proto-${p}`);
+      document.getElementById('sb-proto-tag').textContent = p.toUpperCase();
+      renderAll();
+    }
+
+    function navigate(screen, params = {}, pushHistory = true) {
+      if (pushHistory && state.screen !== screen) {
+        state.history.push({ screen: state.screen, params: { ...state.params } });
+      }
+      // Context-aware default search scope
+      if (screen === 'search' && params.defaultScope) {
+        state.search.scope = params.defaultScope;
+      }
+      state.screen = screen;
+      state.params = params;
+      renderAll();
+      document.getElementById('app-viewport').scrollTop = 0;
+    }
+
+    function goBack() {
+      const prev = state.history.pop();
+      if (prev) {
+        state.screen = prev.screen;
+        state.params = prev.params;
+      } else {
+        state.screen = 'home';
+        state.params = {};
+      }
+      renderAll();
+    }
+
+    // =========================================================================
+    // 12. INTERACTIVE ACTIONS (AZKAR, FOOTNOTES, QURAN, MEDIA, MESBAHA)
+    // =========================================================================
+    function incrementHadith(hadithId, repeatCount, zikerId, nextHadithId) {
+      const cur = state.progress[hadithId] || 0;
+      if (cur >= repeatCount) return;
+      const next = cur + 1;
+      state.progress[hadithId] = next;
+      playTick(next === repeatCount);
+
+      const card = document.getElementById(`hadith-card-${hadithId}`);
+      if (card && state.prefs.haptic) {
+        card.classList.remove('animate-haptic');
+        void card.offsetWidth;
+        card.classList.add('animate-haptic');
+      }
+
+      renderViewport();
+      if (next === repeatCount) {
+        showToast('تم إتمام الذكر — تقبل الله');
+        if (state.prefs.autoAdvance && nextHadithId) {
+          setTimeout(() => {
+            const target = document.getElementById(`hadith-card-${nextHadithId}`);
+            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 260);
+        }
+      }
+    }
+
+    function resetZikerProgress(zikerId) {
+      const z = MASTER_ZIKERS[zikerId];
+      if (!z) return;
+      z.items.forEach(h => { state.progress[h.id] = 0; });
+      showToast('تم تصفير عدّاد هذا الباب');
+      renderViewport();
+    }
+
+    function renderMatnWithFootnoteChips(text, isnadText) {
+      // Convert (1), (2) into interactive clickable chips
+      const escaped = escapeHtml(text);
+      const safeIsnad = encodeURIComponent(isnadText || '');
+      return escaped.replace(/\((\d+)\)/g, (match, num) => {
+        return `<button type="button" onclick="event.stopPropagation(); openFootnoteSheet('${num}', '${safeIsnad}')" class="fn-chip" title="عرض الحاشية والتخريج">(${toArNum(num)})</button>`;
+      });
+    }
+
+    function openFootnoteSheet(num, encodedIsnad) {
+      const isnad = decodeURIComponent(encodedIsnad);
+      const lines = isnad.split('\n').filter(Boolean);
+      const html = lines.map(line => {
+        const isTarget = line.trim().startsWith(`(${num})`);
+        return `<div class="p-3 rounded-xl ${isTarget ? 'p-gold-soft border' : 'p-card-soft'}" style="${isTarget ? 'border-color: var(--p-gold);' : ''}">
+          <div class="font-arabic-reading reading-text leading-relaxed">${escapeHtml(line)}</div>
+        </div>`;
+      }).join('');
+      openSheet(`الحاشية والتخريج — إشارة (${toArNum(num)})`, html);
+    }
+
+    function openQuranSheet(refsJsonEncoded, title) {
+      const refs = JSON.parse(decodeURIComponent(refsJsonEncoded));
+      const resolved = resolveQuranRanges(refs);
+      const html = resolved.map(block => `
+        <div class="p-card-soft rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between text-xs pb-2 border-b p-border">
+            <span class="font-bold">سورة ${block.surahName}</span>
+            <span class="p-muted">الآيات ${toArNum(block.startAyah)}–${toArNum(block.endAyah)} • أوفلاين</span>
+          </div>
+          ${block.separateBasmala ? `
+            <div class="text-center font-quran quran-text py-1.5 rounded-xl p-accent-soft font-bold">
+              ${BASMALA}
+            </div>
+          ` : (block.surahNumber === 9 && block.startAyah === 1 ? `
+            <div class="text-center text-xs p-gold-soft py-1 px-2 rounded-lg">
+              سورة التوبة — بلا بسملة (قاعدة محرك القرآن المحلي)
+            </div>
+          ` : '')}
+          <div class="font-quran quran-text text-right leading-loose">
+            ${block.verses.map(v => `${v.text} <span class="text-sm p-muted font-ui">﴿${toArNum(v.number)}﴾</span>`).join(' ')}
+          </div>
+        </div>
+      `).join('');
+      openSheet(title || 'الآيات القرآنية المستهدفة (أوفلاين)', html);
+    }
+
+    function openSheet(title, bodyHtml) {
+      document.getElementById('sheet-title').textContent = title;
+      document.getElementById('sheet-body').innerHTML = bodyHtml;
+      document.getElementById('phone-sheet-backdrop').classList.remove('hidden');
+    }
+
+    function closeSheet() {
+      document.getElementById('phone-sheet-backdrop').classList.add('hidden');
+    }
+
+    // Mesbaha actions
+    function tapMesbaha() {
+      state.mesbaha.count += 1;
+      const hitTarget = state.mesbaha.target > 0 && state.mesbaha.count % state.mesbaha.target === 0;
+      playTick(hitTarget);
+      const btn = document.getElementById('mesbaha-ring');
+      if (btn && state.prefs.haptic) {
+        btn.classList.remove('animate-haptic');
+        void btn.offsetWidth;
+        btn.classList.add('animate-haptic');
+      }
+      if (hitTarget) showToast(`أتممت ${toArNum(state.mesbaha.count)} تسبيحة!`);
+      renderViewport();
+    }
+
+    function resetMesbaha() {
+      state.mesbaha.count = 0;
+      showToast('تم تصفير المسبحة');
+      renderViewport();
+    }
+
+    // Media actions (Mutually Exclusive Audio & Video + Offline Error Simulation)
+    function startMedia(kind, bookId, sessionId) {
+      if (state.networkMode !== 'online') {
+        state.media.error = 'تعذّر البث: الجهاز غير متصل بالإنترنت. يمكنك قراءة ملخص الدرس والحواشي أو إعادة المحاولة عند عودة الاتصال.';
+        state.media.audioPlaying = false;
+        state.media.videoPlaying = false;
+        renderAll();
+        return;
+      }
+      state.media.error = null;
+      state.media.bookId = bookId;
+      state.media.sessionId = sessionId;
+      // Mutually exclusive playback!
+      if (kind === 'audio') {
+        if (state.media.videoPlaying) showToast('تم إيقاف الفيديو تلقائيًا لتشغيل الصوت');
+        state.media.videoPlaying = false;
+        state.media.audioPlaying = !state.media.audioPlaying;
+      } else {
+        if (state.media.audioPlaying) showToast('تم إيقاف الصوت تلقائيًا لتشغيل الفيديو');
+        state.media.audioPlaying = false;
+        state.media.videoPlaying = !state.media.videoPlaying;
+      }
+      renderAll();
+    }
+
+    function toggleAudioPlay() {
+      startMedia('audio', state.media.bookId, state.media.sessionId);
+    }
+
+    function seekMedia(kind, delta) {
+      if (kind === 'audio') state.media.audioPos = Math.max(0, state.media.audioPos + delta);
+      else state.media.videoPos = Math.max(0, state.media.videoPos + delta);
+      renderViewport();
+    }
+
+    function setMediaSpeed(spd) {
+      state.media.speed = spd;
+      renderAll();
+    }
+
+    // =========================================================================
+    // 13. SCREEN RENDERERS (ALL 7 MODULES + 3 DISTINCT HOME PARADIGMS)
+    // =========================================================================
+    function renderHomeScreen() {
+      if (state.prototype === 'a') return renderHomeProtoA();
+      if (state.prototype === 'b') return renderHomeProtoB();
+      return renderHomeProtoC();
+    }
+
+    // --- PROTOTYPE A: LIVING TIMELINE (WARM PARCHMENT & SANCTUARY EMERALD) ---
+    function renderHomeProtoA() {
+      const today = getTodayDates();
+      const pr = computePrayerEngine();
+      const dueZikerId = state.simTime === 'morning' ? 1 : (state.simTime === 'night' ? 3 : 2);
+      const dueZiker = MASTER_ZIKERS[dueZikerId];
+      const completedCount = dueZiker.items.filter(h => (state.progress[h.id] || 0) >= h.repeatCount).length;
+      const firstUnfinished = dueZiker.items.find(h => (state.progress[h.id] || 0) < h.repeatCount) || dueZiker.items[0];
+      const firstProg = state.progress[firstUnfinished.id] || 0;
+      const fastBadge = today.occasions.find(o => o.kind === 'fast' || o.kind === 'hajj' || o.kind === 'eid' || o.kind === 'forbidden');
+
+      return `
+        <div class="p-4 space-y-4">
+          <!-- Top Bar -->
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs p-muted">${today.weekdayAr} • ${toArNum(today.hijri.day)} ${today.hijri.monthNameAr} ${toArNum(today.hijri.year)} هـ</div>
+              <h2 class="text-lg font-bold mt-0.5">صحيح الأذكار</h2>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="navigate('search', { defaultScope: 'all' })" class="w-9 h-9 rounded-full p-card flex items-center justify-center text-sm cursor-pointer" title="البحث الشامل">🔍</button>
+              <button onclick="openRemindersSheet()" class="w-9 h-9 rounded-full p-card flex items-center justify-center text-sm cursor-pointer" title="التنبيهات والتفضيلات">🔔</button>
+            </div>
+          </div>
+
+          ${pr.hasDriftWarning ? `
+            <button onclick="navigate('prayer')" class="w-full text-right p-2.5 rounded-xl p-danger-soft text-xs flex items-center justify-between cursor-pointer">
+              <span>⚠️ ساعة الهاتف منحرفة (${toArNum(Math.abs(pr.clockOffsetMin))} د) — العدّاد يعمل بالتوقيت الموثّق</span>
+              <span class="font-bold">تفاصيل ←</span>
+            </button>
+          ` : ''}
+
+          <!-- Time-Aware Living Hero Card -->
+          <div class="rounded-3xl p-4 p-accent-bg space-y-3 shadow-sm">
+            <div class="flex items-center justify-between text-xs opacity-90">
+              <span>${pr.city} • الصلاة القادمة</span>
+              <span>${pr.isTomorrowFajr ? 'فجر الغد (حساب دقيق)' : 'متبقي'}</span>
+            </div>
+            <div class="flex items-end justify-between">
+              <div>
+                <div class="text-2xl font-bold">${pr.nextSlot.ar}</div>
+                <div class="text-xs opacity-90 mt-0.5">الأذان ${formatMinutes12(pr.nextSlot.wallMin)}</div>
+              </div>
+              <div class="text-left font-mono tabular-nums">
+                <div class="text-xl font-bold">-${toArNum(Math.floor(pr.remainingMin / 60))}س ${toArNum(pr.remainingMin % 60)}د</div>
+                <div class="text-xs opacity-80">حساب UTC دقيق</div>
+              </div>
+            </div>
+            ${fastBadge ? `
+              <div class="pt-2 border-t border-white/20 flex items-center justify-between text-xs">
+                <span>✦ ${fastBadge.label}</span>
+                ${fastBadge.hajjZikerId ? `<button onclick="navigate('ziker-detail', { zikerId: ${fastBadge.hajjZikerId} })" class="underline font-bold cursor-pointer">افتح المنسك</button>` : `<button onclick="navigate('calendar')" class="underline cursor-pointer">التقويم</button>`}
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Active Time-Window Azkar Card (Inline Quick Recite!) -->
+          <div class="p-card rounded-2xl p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-xs px-2 py-0.5 rounded-full p-gold-soft font-semibold">ورد الوقت الآن</span>
+                <h3 class="text-base font-bold mt-1">${stripInlineRefs(dueZiker.name)}</h3>
+              </div>
+              <button onclick="navigate('ziker-detail', { zikerId: ${dueZiker.id} })" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg p-accent-soft cursor-pointer">
+                فتح الكل (${toArNum(completedCount)}/${toArNum(dueZiker.items.length)})
+              </button>
+            </div>
+            <div onclick="incrementHadith('${firstUnfinished.id}', ${firstUnfinished.repeatCount}, ${dueZiker.id}, null)" class="p-card-soft rounded-xl p-3 cursor-pointer active:scale-[0.99] transition">
+              <div class="font-arabic-reading reading-text leading-relaxed line-clamp-3">
+                ${stripInlineRefs(firstUnfinished.matn.split('\n').slice(firstUnfinished.hasTitle ? 1 : 0).join(' '))}
+              </div>
+              <div class="mt-2.5 flex items-center justify-between text-xs">
+                <span class="p-muted">انقر للعد السريع (${repeatCountWord(firstUnfinished.repeatCount)})</span>
+                <span class="px-2.5 py-1 rounded-full p-accent-bg font-bold tabular-nums">
+                  ${toArNum(firstProg)} / ${toArNum(firstUnfinished.repeatCount)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Continue Listening (Books Cross-Link) -->
+          <div class="p-card rounded-2xl p-3.5 flex items-center gap-3">
+            <button onclick="startMedia('audio', 'b1', 'b1-v1-s1')" class="w-11 h-11 rounded-2xl p-accent-soft flex items-center justify-center text-lg shrink-0 cursor-pointer">
+              ${state.media.audioPlaying ? '⏸' : '▶'}
+            </button>
+            <div onclick="navigate('session', { bookId: 'b1', sessionId: 'b1-v1-s1' })" class="flex-1 min-w-0 cursor-pointer">
+              <div class="text-xs p-muted">متابعة الاستماع • شرح صحيح الأذكار</div>
+              <div class="text-sm font-bold truncate">الدرس ١: فقه سيد الاستغفار</div>
+              <div class="text-xs p-muted mt-0.5">${formatSecs(state.media.audioPos)} • صوت وفيديو ونص</div>
+            </div>
+          </div>
+
+          <!-- Secondary Quick Access Row -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="navigate('journey')" class="p-card rounded-2xl p-3 text-right hover:opacity-90 transition cursor-pointer">
+              <div class="text-base">🕋</div>
+              <div class="text-xs font-bold mt-1">الحج والعمرة</div>
+              <div class="text-xs p-muted">رحلة المناسك والسفر</div>
+            </button>
+            <button onclick="navigate('books')" class="p-card rounded-2xl p-3 text-right hover:opacity-90 transition cursor-pointer">
+              <div class="text-base">📚</div>
+              <div class="text-xs font-bold mt-1">الكتب والدروس</div>
+              <div class="text-xs p-muted">مجلدات وصوتيات الشيخ</div>
+            </button>
+            <button onclick="navigate('will')" class="p-card rounded-2xl p-3 text-right hover:opacity-90 transition cursor-pointer">
+              <div class="text-base">📜</div>
+              <div class="text-xs font-bold mt-1">وصيتي</div>
+              <div class="text-xs p-muted">الوصية الشرعية</div>
+            </button>
+            <button onclick="navigate('about')" class="p-card rounded-2xl p-3 text-right hover:opacity-90 transition cursor-pointer">
+              <div class="text-base">🎓</div>
+              <div class="text-xs font-bold mt-1">عن التطبيق والمؤلف</div>
+              <div class="text-xs p-muted">د. وليد الرفاعي</div>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- PROTOTYPE B: SCHOLAR'S STUDY & KNOWLEDGE GRAPH (EDITORIAL IVORY & INDIGO) ---
+    function renderHomeProtoB() {
+      const today = getTodayDates();
+      return `
+        <div class="p-4 space-y-4">
+          <!-- Editorial Header -->
+          <div class="flex items-center justify-between pb-2 border-b p-border">
+            <div>
+              <div class="text-xs font-bold" style="color: var(--p-accent);">موسوعة صحيح الأذكار</div>
+              <div class="text-xs p-muted">${toArNum(today.hijri.day)} ${today.hijri.monthNameAr} ${toArNum(today.hijri.year)} هـ • ${state.networkMode === 'online' ? 'متصل' : 'وضع أوفلاين'}</div>
+            </div>
+            <button onclick="navigate('mesbaha')" class="px-2.5 py-1.5 rounded-lg p-card-soft text-xs font-semibold cursor-pointer">
+              📿 المسبحة (${toArNum(state.mesbaha.count)})
+            </button>
+          </div>
+
+          <!-- Prominent Instant Arabic Search Trigger -->
+          <button onclick="navigate('search', { defaultScope: 'all' })" class="w-full p-card rounded-2xl px-3.5 py-3 flex items-center gap-2.5 text-right shadow-sm cursor-pointer">
+            <span class="text-base">🔍</span>
+            <div class="flex-1 min-w-0">
+              <div class="text-xs font-semibold">ابحث في ٧٢ بابًا من الأذكار والكتب والدروس...</div>
+              <div class="text-xs p-muted truncate">بحث ذكي بدون تشكيل (جرّب: اية الكرسي، استغفار، التروية)</div>
+            </div>
+          </button>
+
+          <!-- Knowledge Graph Card: Linked Azkar <-> Quran <-> Sheikh's Audio -->
+          <div class="p-card rounded-2xl p-3.5 space-y-3 border-r-4" style="border-right-color: var(--p-accent);">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold px-2 py-0.5 rounded p-accent-soft">شبكة المعرفة التفاعلية</span>
+              <span class="text-xs p-muted">ربط ثنائي الاتجاه</span>
+            </div>
+            <div class="text-sm font-bold">آية الكرسي — الذكر والآية والدرس في موضع واحد</div>
+            <div class="grid grid-cols-3 gap-1.5 text-xs">
+              <button onclick="navigate('ziker-detail', { zikerId: 1, focusHadithId: 'z1-h1' })" class="p-2 rounded-xl p-card-soft text-center cursor-pointer">
+                <div class="font-bold">١. الذكر</div>
+                <div class="p-muted mt-0.5">أذكار الصباح</div>
+              </button>
+              <button onclick="openQuranSheet('${encodeURIComponent(JSON.stringify([{surahNumber:2,startAyah:255,endAyah:255}]))}', 'آية الكرسي — سورة البقرة')" class="p-2 rounded-xl p-card-soft text-center cursor-pointer">
+                <div class="font-bold">٢. الآية</div>
+                <div class="p-muted mt-0.5">البقرة ٢٥٥</div>
+              </button>
+              <button onclick="navigate('session', { bookId: 'b1', sessionId: 'b1-v1-s2' })" class="p-2 rounded-xl p-accent-soft text-center cursor-pointer">
+                <div class="font-bold">٣. الشرح</div>
+                <div class="mt-0.5">درس صوتي</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Books & Study Shelf -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold">الكتب والدروس العلمية</h3>
+              <button onclick="navigate('books')" class="text-xs font-semibold cursor-pointer" style="color: var(--p-accent);">عرض الكل ←</button>
+            </div>
+            ${BOOKS_CATALOG.map(b => `
+              <div onclick="navigate('book-detail', { bookId: '${b.id}' })" class="p-card rounded-2xl p-3 flex items-center justify-between gap-3 cursor-pointer">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs px-1.5 py-0.5 rounded p-gold-soft font-semibold">
+                      ${b.volumes.length > 0 ? `${toArNum(b.volumes.length)} مجلدات` : 'بلا مجلدات'}
+                    </span>
+                    <span class="text-xs p-muted">${toArNum(getAllSessions(b).length)} دروس</span>
+                  </div>
+                  <div class="text-sm font-bold mt-1 truncate">${b.title}</div>
+                  <div class="text-xs p-muted truncate">${b.subtitle}</div>
+                </div>
+                <span class="text-sm p-muted">←</span>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Salawat Pure Readings & Core Partitions -->
+          <div class="space-y-2">
+            <h3 class="text-sm font-bold">أقسام الفهرس الموحد (٧٢ موضوعًا بلا تكرار)</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="navigate('catalog', { tab: 'azkar' })" class="p-card rounded-xl p-3 text-right cursor-pointer">
+                <div class="text-xs font-bold">الأذكار اليومية</div>
+                <div class="text-xs p-muted mt-0.5">٤٣ موضوعًا • عدّاد</div>
+              </button>
+              <button onclick="navigate('catalog', { tab: 'salawat' })" class="p-card rounded-xl p-3 text-right cursor-pointer">
+                <div class="text-xs font-bold">القراءة في الصلوات</div>
+                <div class="text-xs p-muted mt-0.5">١١ موضوعًا • آيات مباشرة</div>
+              </button>
+              <button onclick="navigate('journey', { mode: 'omra' })" class="p-card rounded-xl p-3 text-right cursor-pointer">
+                <div class="text-xs font-bold">دليل العمرة</div>
+                <div class="text-xs p-muted mt-0.5">٣٢ موضوعًا + سفر</div>
+              </button>
+              <button onclick="navigate('journey', { mode: 'elhaj' })" class="p-card rounded-xl p-3 text-right cursor-pointer">
+                <div class="text-xs font-bold">دليل الحج</div>
+                <div class="text-xs p-muted mt-0.5">٣٧ موضوعًا + معالم</div>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- PROTOTYPE C: JOURNEY & PRECISION COMMAND (NOCTURNAL OBSIDIAN & GOLD) ---
+    function renderHomeProtoC() {
+      const today = getTodayDates();
+      const pr = computePrayerEngine();
+      const dhulHijjahLink = today.hijri.month === 12 && today.hijri.day >= 8 && today.hijri.day <= 13;
+
+      return `
+        <div class="p-4 space-y-4">
+          <!-- Precision Command Header -->
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs p-muted font-mono">${pr.ianaTz} • UTC+${toArNum(pr.effectiveOffsetMin/60)}</div>
+              <h2 class="text-base font-bold mt-0.5">${toArNum(today.hijri.day)} ${today.hijri.monthNameAr} ${toArNum(today.hijri.year)} هـ</h2>
+            </div>
+            <button onclick="navigate('search', { defaultScope: 'all' })" class="px-3 py-1.5 rounded-xl p-card text-xs font-semibold cursor-pointer">🔍 بحث</button>
+          </div>
+
+          <!-- Precision Prayer Dial Card -->
+          <div onclick="navigate('prayer')" class="p-card rounded-3xl p-4 space-y-3 cursor-pointer">
+            <div class="flex items-center justify-between text-xs">
+              <span class="px-2 py-0.5 rounded-full p-accent-soft font-semibold">${pr.nextSlot.ar}</span>
+              <span class="${pr.hasDriftWarning ? 'p-danger-soft px-2 py-0.5 rounded-full' : 'p-muted'}">
+                ${pr.hasDriftWarning ? `تصحيح انحراف الساعة نشط` : pr.authorityName}
+              </span>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <div class="text-3xl font-bold font-mono tabular-nums" style="color: var(--p-accent);">
+                -${toArNum(Math.floor(pr.remainingMin/60))}:${toArNum(String(pr.remainingMin%60).padStart(2,'0'))}
+              </div>
+              <div class="text-left">
+                <div class="text-sm font-bold">${formatMinutes12(pr.nextSlot.wallMin)}</div>
+                <div class="text-xs p-muted">توقيت الموقع المحلي</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-6 gap-1 pt-2 border-t p-border text-center text-xs">
+              ${pr.slots.map(s => `
+                <div class="py-1 rounded-lg ${s.key === pr.nextSlot.key ? 'p-accent-soft font-bold' : ''}">
+                  <div class="p-muted" style="${s.key === pr.nextSlot.key ? 'color:inherit;' : ''}">${s.ar}</div>
+                  <div class="font-mono mt-0.5">${formatMinutes24(s.wallMin)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Contextual Dhul-Hijjah / Pilgrimage Journey Banner -->
+          <div class="p-card rounded-2xl p-3.5 space-y-2.5 border" style="border-color: var(--p-accent);">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold" style="color: var(--p-accent);">🕋 وضع رحلة النسك (Journey Mode)</span>
+              ${dhulHijjahLink ? `<span class="text-xs px-2 py-0.5 rounded-full p-accent-bg font-bold">موسم الحج الآن</span>` : `<span class="text-xs p-muted">حج وعمرة</span>`}
+            </div>
+            <div class="text-xs p-muted leading-relaxed">
+              تتبع المعالم الرئيسية <span class="font-mono">(isImportant)</span> من الإحرام والتروية وعرفة ومزدلفة والجمرات، مع دمج أذكار السفر المشتركة بلا تكرار.
+            </div>
+            <div class="flex gap-2">
+              <button onclick="navigate('journey', { mode: 'elhaj' })" class="flex-1 py-2 rounded-xl p-accent-bg text-xs font-bold cursor-pointer">مسار الحج (٣٧)</button>
+              <button onclick="navigate('journey', { mode: 'omra' })" class="flex-1 py-2 rounded-xl p-card-soft text-xs font-bold cursor-pointer">مسار العمرة (٣٢)</button>
+            </div>
+          </div>
+
+          <!-- Today's Fiqh Occasions & Fasting Strip -->
+          <div onclick="navigate('calendar')" class="p-card rounded-2xl p-3.5 space-y-2 cursor-pointer">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold">المناسبات والصيام السني اليوم</span>
+              <span class="p-muted">${toArNum(today.greg.day)} ${GREG_MONTHS[today.greg.month]} ${toArNum(today.greg.year)}</span>
+            </div>
+            ${today.occasions.length ? `
+              <div class="flex flex-wrap gap-1.5">
+                ${today.occasions.map(o => `
+                  <span class="text-xs px-2 py-1 rounded-lg ${o.kind === 'forbidden' || o.kind === 'eid' ? 'p-danger-soft' : (o.kind === 'fast' ? 'p-accent-soft' : 'p-gold-soft')}">
+                    ${o.label}
+                  </span>
+                `).join('')}
+              </div>
+            ` : `<div class="text-xs p-muted">لا توجد مناسبة خاصة اليوم — انقر لاستعراض الشهر ومحول التواريخ</div>`}
+          </div>
+
+          <!-- Quick Utility Dock -->
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <button onclick="navigate('catalog', { tab: 'azkar' })" class="p-card rounded-xl p-2.5 text-center cursor-pointer">
+              <div class="text-base">📖</div>
+              <div class="font-semibold mt-1">الأذكار</div>
+            </button>
+            <button onclick="navigate('mesbaha')" class="p-card rounded-xl p-2.5 text-center cursor-pointer">
+              <div class="text-base">📿</div>
+              <div class="font-semibold mt-1">المسبحة</div>
+            </button>
+            <button onclick="navigate('books')" class="p-card rounded-xl p-2.5 text-center cursor-pointer">
+              <div class="text-base">🎧</div>
+              <div class="font-semibold mt-1">الكتب</div>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- CATALOG SCREEN (AZKAR / SALAWAT / OMRA / ELHAJ PARTITIONS) ---
+    function renderCatalogScreen() {
+      const tab = state.params.tab || 'azkar';
+      const part = MODULE_PARTITIONS[tab] || MODULE_PARTITIONS.azkar;
+      const zikers = part.ids.map(id => MASTER_ZIKERS[id]).filter(Boolean);
+
+      return `
+        <div class="p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold">فهرس الأذكار والصلوات</h2>
+            <button onclick="navigate('search', { defaultScope: 'azkar' })" class="px-2.5 py-1 rounded-lg p-card-soft text-xs font-semibold cursor-pointer">🔍 بحث بالأذكار</button>
+          </div>
+
+          <!-- Partition Tabs -->
+          <div class="flex gap-1.5 overflow-x-auto pb-1">
+            ${Object.entries(MODULE_PARTITIONS).map(([k, v]) => `
+              <button onclick="navigate('catalog', { tab: '${k}' }, false)" class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer ${k === tab ? 'p-accent-bg' : 'p-card'}">
+                ${v.title} (${toArNum(v.totalCatalogCount)})
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="text-xs p-muted px-1">
+            فهرس موحّد (٧٢ موضوعًا) — مواضيع السفر المشتركة تحيل لنفس المعرف <span class="font-mono">ziker.id</span> دون تكرار.
+          </div>
+
+          <div class="space-y-2.5">
+            ${zikers.map(z => {
+              const done = z.items.filter(h => (state.progress[h.id] || 0) >= h.repeatCount).length;
+              return `
+                <div onclick="navigate('ziker-detail', { zikerId: ${z.id} })" class="p-card rounded-2xl p-3.5 flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] transition">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-xs font-mono p-muted">#${toArNum(z.id)}</span>
+                      ${z.isImportant ? `<span class="text-xs px-1.5 py-0.5 rounded p-gold-soft font-bold">ركن رئيسي</span>` : ''}
+                      ${z.isSharedTravel ? `<span class="text-xs px-1.5 py-0.5 rounded p-accent-soft font-semibold">سفر مشترك</span>` : ''}
+                      ${!z.hasCounter ? `<span class="text-xs px-1.5 py-0.5 rounded p-card-soft p-muted">قراءة فقط</span>` : ''}
+                    </div>
+                    <div class="text-sm font-bold mt-1">${stripInlineRefs(z.name)}</div>
+                    <div class="text-xs p-muted mt-0.5">${z.subtitle}</div>
+                  </div>
+                  <div class="shrink-0 text-left">
+                    ${z.hasCounter ? `
+                      <span class="text-xs font-bold px-2 py-1 rounded-full ${done === z.items.length ? 'p-accent-bg' : 'p-card-soft'}">
+                        ${toArNum(done)}/${toArNum(z.items.length)}
+                      </span>
+                    ` : `<span class="text-sm p-muted">←</span>`}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- ZIKER DETAIL READER (COUNTER + INLINE FOOTNOTES + TARGETED QURAN + COMPANION LESSON) ---
+    function renderZikerDetailScreen() {
+      const z = MASTER_ZIKERS[state.params.zikerId] || MASTER_ZIKERS[1];
+      const focusId = state.params.focusHadithId;
+
+      return `
+        <div class="p-4 space-y-3.5">
+          <!-- Header -->
+          <div class="flex items-center justify-between gap-2">
+            <button onclick="goBack()" class="px-2.5 py-1.5 rounded-xl p-card text-xs font-bold cursor-pointer">→ رجوع</button>
+            <div class="flex items-center gap-1.5">
+              ${z.hasCounter ? `<button onclick="resetZikerProgress(${z.id})" class="px-2.5 py-1.5 rounded-xl p-card-soft text-xs cursor-pointer">↺ تصفير</button>` : ''}
+              <button onclick="cycleReadingScale()" class="px-2.5 py-1.5 rounded-xl p-card-soft text-xs font-bold cursor-pointer">أ+/-</button>
+            </div>
+          </div>
+
+          <div class="p-card-soft rounded-2xl p-3 space-y-1">
+            <div class="flex items-center justify-between text-xs p-muted">
+              <span>المعرف الموحد: <span class="font-mono">id:${toArNum(z.id)}</span></span>
+              <span>${z.hasCounter ? 'مع عدّاد تكرار' : 'وضع قراءة وتدبر'}</span>
+            </div>
+            <h2 class="text-base font-bold">${renderMatnWithFootnoteChips(z.name, '(1) عنوان موثق من كتاب صحيح الأذكار للشيخ د. وليد الرفاعي.')}</h2>
+            <p class="text-xs p-muted">${z.subtitle}</p>
+          </div>
+
+          <!-- Hadith Items -->
+          <div class="space-y-3">
+            ${z.items.map((h, idx) => {
+              const prog = state.progress[h.id] || 0;
+              const isDone = z.hasCounter && prog >= h.repeatCount;
+              const nextH = z.items[idx + 1];
+              const lines = h.matn.split('\n');
+              const heading = h.hasTitle ? lines[0] : null;
+              const body = h.hasTitle ? lines.slice(1).join('\n') : h.matn;
+              const pct = Math.min(100, Math.round((prog / h.repeatCount) * 100));
+
+              return `
+                <article id="hadith-card-${h.id}"
+                  ${z.hasCounter ? `onclick="incrementHadith('${h.id}', ${h.repeatCount}, ${z.id}, '${nextH ? nextH.id : ''}')"` : ''}
+                  class="p-card rounded-2xl p-4 space-y-3 transition ${z.hasCounter ? 'cursor-pointer' : ''} ${focusId === h.id ? 'ring-2' : ''}"
+                  style="${isDone ? 'opacity: 0.72;' : ''}${focusId === h.id ? '--tw-ring-color: var(--p-gold);' : ''}">
+
+                  ${heading ? `<div class="text-sm font-bold pb-1.5 border-b p-border" style="color: var(--p-accent);">${escapeHtml(heading)}</div>` : ''}
+
+                  <div class="font-arabic-reading reading-text whitespace-pre-line">
+                    ${renderMatnWithFootnoteChips(body, h.isnad)}
+                  </div>
+
+                  <!-- Targeted Offline Quran Verse Button / Preview -->
+                  ${h.quranReferences && h.quranReferences.length ? `
+                    <div class="pt-1">
+                      <button type="button" onclick="event.stopPropagation(); openQuranSheet('${encodeURIComponent(JSON.stringify(h.quranReferences))}', '${escapeHtml(heading || stripInlineRefs(z.name))}')" class="w-full py-2 px-3 rounded-xl p-accent-soft text-xs font-bold flex items-center justify-between cursor-pointer">
+                        <span>📖 قراءة الآيات المستهدفة (${h.quranReferences.map(r => `${QURAN_DATA[r.surahNumber]?.name} ${toArNum(r.startAyah)}–${toArNum(r.endAyah)}`).join(' • ')})</span>
+                        <span>عرض ←</span>
+                      </button>
+                    </div>
+                  ` : ''}
+
+                  <!-- Companion Lesson Cross-Link (Knowledge Graph) -->
+                  ${h.companionSession ? `
+                    <button type="button" onclick="event.stopPropagation(); navigate('session', { bookId: '${h.companionSession.bookId}', sessionId: '${h.companionSession.sessionId}' })" class="w-full py-2 px-3 rounded-xl p-gold-soft text-xs font-bold flex items-center justify-between cursor-pointer">
+                      <span>🎧 ${h.companionSession.label}</span>
+                      <span>استمع ←</span>
+                    </button>
+                  ` : ''}
+
+                  <!-- Footer: Counter + Isnad button -->
+                  <div class="pt-2 border-t p-border flex items-center justify-between gap-2">
+                    <button type="button" onclick="event.stopPropagation(); openFootnoteSheet('1', '${encodeURIComponent(h.isnad)}')" class="text-xs p-muted underline cursor-pointer">
+                      التخريج والحواشي
+                    </button>
+                    ${z.hasCounter ? `
+                      <div class="flex items-center gap-2">
+                        <span class="text-xs p-muted">${repeatCountWord(h.repeatCount)}</span>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold tabular-nums ${isDone ? 'p-accent-bg' : 'p-card-soft'}">
+                          ${isDone ? '✓ تم' : `${toArNum(prog)} / ${toArNum(h.repeatCount)}`}
+                        </span>
+                      </div>
+                    ` : `<span class="text-xs p-muted">قراءة وتدبر</span>`}
+                  </div>
+
+                  ${z.hasCounter ? `
+                    <div class="w-full h-1.5 rounded-full overflow-hidden" style="background-color: var(--p-surface-2);">
+                      <div class="h-full transition-all duration-200" style="width:${pct}%; background-color: var(--p-accent);"></div>
+                    </div>
+                  ` : ''}
+                </article>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- JOURNEY MODE (HAJJ & OMRA CHRONOLOGICAL TIMELINE) ---
+    function renderJourneyScreen() {
+      const mode = state.params.mode || 'elhaj';
+      const ids = MODULE_PARTITIONS[mode].ids;
+      const steps = ids.map(id => MASTER_ZIKERS[id]).filter(Boolean);
+
+      return `
+        <div class="p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold">رحلة النسك (Journey Mode)</h2>
+            <div class="flex p-card-soft rounded-xl p-0.5 text-xs">
+              <button onclick="navigate('journey', { mode: 'elhaj' }, false)" class="px-2.5 py-1 rounded-lg font-bold cursor-pointer ${mode === 'elhaj' ? 'p-accent-bg' : ''}">الحج (٣٧)</button>
+              <button onclick="navigate('journey', { mode: 'omra' }, false)" class="px-2.5 py-1 rounded-lg font-bold cursor-pointer ${mode === 'omra' ? 'p-accent-bg' : ''}">العمرة (٣٢)</button>
+            </div>
+          </div>
+
+          <div class="p-card-soft rounded-2xl p-3 text-xs p-muted leading-relaxed">
+            تسلسل زمني للمناسك يميّز المعالم الرئيسية (<span class="font-semibold">التروية • عرفة • المزدلفة • النحر</span>) ويدمج أذكار السفر المشتركة من الفهرس الموحد بلا تكرار.
+          </div>
+
+          <!-- Vertical Ritual Timeline -->
+          <div class="relative pr-6 space-y-3 before:content-[''] before:absolute before:right-2.5 before:top-3 before:bottom-3 before:w-0.5" style="--tw-bg-opacity:1;">
+            <div class="absolute right-2.5 top-3 bottom-3 w-0.5" style="background-color: var(--p-border);"></div>
+            ${steps.map((z, idx) => `
+              <div onclick="navigate('ziker-detail', { zikerId: ${z.id} })" class="relative p-card rounded-2xl p-3.5 cursor-pointer transition ${z.isImportant ? 'border-r-4' : ''}" style="${z.isImportant ? 'border-right-color: var(--p-accent);' : ''}">
+                <!-- Timeline Node -->
+                <div class="absolute -right-[23px] top-4 w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold ${z.isImportant ? 'p-accent-bg' : 'p-card-soft border p-border'}">
+                  ${z.isImportant ? '★' : toArNum(idx + 1)}
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    ${z.isImportant ? `<span class="text-xs px-1.5 py-0.5 rounded p-accent-soft font-bold">معلم رئيسي</span>` : ''}
+                    ${z.isSharedTravel ? `<span class="text-xs px-1.5 py-0.5 rounded p-gold-soft font-semibold">سفر مشترك #${toArNum(z.id)}</span>` : ''}
+                  </div>
+                  <span class="text-xs p-muted">←</span>
+                </div>
+                <div class="text-sm font-bold mt-1">${stripInlineRefs(z.name)}</div>
+                <div class="text-xs p-muted mt-0.5">${z.subtitle}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- MESBAHA (EYES-FREE ELECTRONIC TASBEEH) ---
+    function renderMesbahaScreen() {
+      const m = state.mesbaha;
+      const phrase = TASBEEH_PHRASES[m.phraseIdx];
+      const mod = m.target > 0 ? (m.count % m.target) : 0;
+      const pct = m.target > 0 ? (mod === 0 && m.count > 0 ? 100 : Math.round((mod / m.target) * 100)) : 100;
+
+      return `
+        <div class="p-4 flex flex-col justify-between min-h-full space-y-4">
+          <!-- Phrase Selector -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-bold">المسبحة الإلكترونية</h2>
+              <button onclick="resetMesbaha()" class="px-2.5 py-1 rounded-lg p-danger-soft text-xs font-bold cursor-pointer">↺ تصفير</button>
+            </div>
+            <div class="flex gap-1.5 overflow-x-auto pb-1">
+              ${TASBEEH_PHRASES.map((ph, i) => `
+                <button onclick="state.mesbaha.phraseIdx=${i}; renderViewport();" class="px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap cursor-pointer ${i === m.phraseIdx ? 'p-accent-bg font-bold' : 'p-card'}">
+                  ${ph}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Large Eyes-Free Tap Surface -->
+          <div class="flex-1 flex flex-col items-center justify-center py-3">
+            <button id="mesbaha-ring" onclick="tapMesbaha()" class="w-56 h-56 rounded-full p-card border-4 flex flex-col items-center justify-center gap-2 shadow-lg cursor-pointer active:scale-95 transition select-none" style="border-color: var(--p-accent);">
+              <div class="font-arabic-reading text-lg font-bold px-4 text-center leading-snug" style="color: var(--p-accent);">${phrase}</div>
+              <div class="text-5xl font-bold font-mono tabular-nums">${toArNum(m.count)}</div>
+              <div class="text-xs p-muted">انقر في أي مكان للعد</div>
+            </button>
+          </div>
+
+          <!-- Target Milestones -->
+          <div class="p-card rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="p-muted">الهدف الدوري</span>
+              <span class="font-bold">${m.target === 0 ? 'مفتوح' : `${toArNum(m.count % m.target)} / ${toArNum(m.target)}`}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              ${[33, 100, 0].map(t => `
+                <button onclick="state.mesbaha.target=${t}; renderViewport();" class="py-1.5 rounded-xl text-xs font-bold cursor-pointer ${m.target === t ? 'p-accent-bg' : 'p-card-soft'}">
+                  ${t === 0 ? 'مفتوح ∞' : toArNum(t)}
+                </button>
+              `).join('')}
+            </div>
+            ${m.target > 0 ? `
+              <div class="w-full h-1.5 rounded-full overflow-hidden" style="background-color: var(--p-surface-2);">
+                <div class="h-full transition-all" style="width:${pct}%; background-color: var(--p-accent);"></div>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- BOOKS & LESSONS MODULE (OPTIONAL VOLUMES BRANCHING) ---
+    function renderBooksScreen() {
+      const uncachedOffline = state.networkMode === 'offline-nocache';
+
+      return `
+        <div class="p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold">الكتب والدروس</h2>
+            <button onclick="navigate('search', { defaultScope: 'books' })" class="px-2.5 py-1 rounded-lg p-card-soft text-xs font-semibold cursor-pointer">🔍 بحث بالكتب</button>
+          </div>
+
+          ${uncachedOffline ? `
+            <div class="p-card rounded-2xl p-5 text-center space-y-2.5">
+              <div class="text-2xl">📡</div>
+              <div class="text-sm font-bold">لم يتم تخزين فهرس الكتب محليًا بعد</div>
+              <p class="text-xs p-muted leading-relaxed">أنت في وضع أوفلاين (بلا كاش). الأذكار والقرآن والمسبحة والتقويم تعمل بكامل كفاءتها دون انقطاع.</p>
+              <button onclick="setNetworkMode('online')" class="px-4 py-2 rounded-xl p-accent-bg text-xs font-bold cursor-pointer">إعادة الاتصال ومزامنة الكتب</button>
+            </div>
+          ` : `
+            <div class="flex items-center justify-between text-xs p-card-soft px-3 py-2 rounded-xl">
+              <span>${state.networkMode === 'online' ? '✓ متصل بالخادم' : '💾 نسخة مخزنة محليًا (أوفلاين)'}</span>
+              <span class="p-muted">آخر مزامنة: ${BOOKS_CATALOG[0].lastSyncedAt}</span>
+            </div>
+
+            <div class="space-y-3">
+              ${BOOKS_CATALOG.map(b => {
+                const hasVols = b.volumes.length > 0;
+                return `
+                  <div onclick="navigate('book-detail', { bookId: '${b.id}' })" class="p-card rounded-2xl p-4 space-y-2 cursor-pointer">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs px-2 py-0.5 rounded-full ${hasVols ? 'p-accent-soft' : 'p-gold-soft'} font-bold">
+                        ${hasVols ? `مجلدات (${toArNum(b.volumes.length)}) → دروس` : 'دروس مباشرة (تجاوز المجلدات)'}
+                      </span>
+                      <span class="text-xs p-muted">${toArNum(getAllSessions(b).length)} دروس</span>
+                    </div>
+                    <h3 class="text-sm font-bold">${b.title}</h3>
+                    <p class="text-xs p-muted leading-relaxed">${b.description}</p>
+                    <div class="pt-1 text-xs font-semibold" style="color: var(--p-accent);">
+                      ${b.authorName} ←
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderBookDetailScreen() {
+      const book = BOOKS_CATALOG.find(b => b.id === state.params.bookId) || BOOKS_CATALOG[0];
+      const hasVols = book.volumes.length > 0;
+      const selectedVolId = state.params.volumeId;
+
+      // Optional Volumes Branching:
+      // If volumes exist AND none selected -> show Volumes list.
+      // If volumes empty -> SKIP Volumes completely and show Sessions!
+      const showingVolumes = hasVols && !selectedVolId;
+      const activeVol = hasVols ? book.volumes.find(v => v.id === selectedVolId) : null;
+      const sessionsToList = activeVol ? activeVol.sessions : book.sessions;
+
+      return `
+        <div class="p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <button onclick="${activeVol ? `navigate('book-detail', { bookId: '${book.id}' }, false)` : 'goBack()'}" class="px-2.5 py-1.5 rounded-xl p-card text-xs font-bold cursor-pointer">→ رجوع</button>
+            <span class="text-xs p-muted font-mono">${showingVolumes ? 'Book → Volumes' : (hasVols ? 'Volume → Sessions' : 'Book → Sessions (Skip Vol)')}</span>
+          </div>
+
+          <div class="p-card-soft rounded-2xl p-3.5 space-y-1">
+            <div class="text-xs p-muted">${book.authorName}</div>
+            <h2 class="text-base font-bold">${activeVol ? activeVol.title : book.title}</h2>
+            <p class="text-xs p-muted">${activeVol ? book.title : book.subtitle}</p>
+          </div>
+
+          ${showingVolumes ? `
+            <div class="space-y-2.5">
+              <div class="text-xs font-bold p-muted">اختر المجلد / القسم:</div>
+              ${book.volumes.map(v => `
+                <div onclick="navigate('book-detail', { bookId: '${book.id}', volumeId: '${v.id}' })" class="p-card rounded-2xl p-3.5 flex items-center justify-between cursor-pointer">
+                  <div>
+                    <div class="text-sm font-bold">${v.title}</div>
+                    <div class="text-xs p-muted mt-0.5">${toArNum(v.sessions.length)} دروس صوتية ومرئية</div>
+                  </div>
+                  <span class="text-sm p-muted">←</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="space-y-2.5">
+              <div class="text-xs font-bold p-muted">قائمة الدروس والمجالس:</div>
+              ${sessionsToList.map(s => `
+                <div onclick="navigate('session', { bookId: '${book.id}', sessionId: '${s.id}' })" class="p-card rounded-2xl p-3.5 space-y-2 cursor-pointer">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-bold">${s.title}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 flex-wrap text-xs">
+                    ${s.audioUrl ? `<span class="px-2 py-0.5 rounded p-accent-soft font-semibold">🎧 صوت</span>` : ''}
+                    ${s.videoUrl ? `<span class="px-2 py-0.5 rounded p-gold-soft font-semibold">🎬 فيديو</span>` : ''}
+                    ${!s.audioUrl && !s.videoUrl ? `<span class="px-2 py-0.5 rounded p-card-soft p-muted">📄 نص فقط</span>` : ''}
+                    ${s.durationSeconds ? `<span class="p-muted font-mono">${formatSecs(s.durationSeconds)}</span>` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // --- DISTRACTION-FREE AUDIO + VIDEO + TEXT STUDY SESSION ---
+    function renderSessionScreen() {
+      const book = BOOKS_CATALOG.find(b => b.id === state.params.bookId) || BOOKS_CATALOG[0];
+      const all = getAllSessions(book);
+      const idx = Math.max(0, all.findIndex(s => s.id === state.params.sessionId));
+      const sess = all[idx] || all[0];
+      const prevSess = all[idx - 1];
+      const nextSess = all[idx + 1];
+      const isThisActive = state.media.sessionId === sess.id;
+      const audioPlaying = isThisActive && state.media.audioPlaying;
+      const videoPlaying = isThisActive && state.media.videoPlaying;
+
+      return `
+        <div class="p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <button onclick="goBack()" class="px-2.5 py-1.5 rounded-xl p-card text-xs font-bold cursor-pointer">→ رجوع</button>
+            <span class="text-xs p-muted">الدرس ${toArNum(idx + 1)} من ${toArNum(all.length)}</span>
+          </div>
+
+          <div>
+            <div class="text-xs p-muted">${book.title}</div>
+            <h2 class="text-base font-bold mt-0.5">${sess.title}</h2>
+          </div>
+
+          ${state.media.error ? `
+            <div class="p-3 rounded-2xl p-danger-soft text-xs space-y-2">
+              <div>${state.media.error}</div>
+              <button onclick="setNetworkMode('online'); startMedia('audio', '${book.id}', '${sess.id}');" class="px-3 py-1 rounded-lg p-accent-bg font-bold cursor-pointer">إعادة المحاولة (اتصال)</button>
+            </div>
+          ` : ''}
+
+          <!-- Video Player (when videoUrl exists) -->
+          ${sess.videoUrl ? `
+            <div class="rounded-2xl overflow-hidden border p-border bg-black text-white">
+              <div class="h-36 flex flex-col items-center justify-center p-4 text-center relative" style="background: radial-gradient(circle at center, #1e293b, #090d16);">
+                <div class="text-xs opacity-75 mb-2">${videoPlaying ? 'جاري تشغيل الفيديو (الصوت متوقف تلقائيًا)' : 'بث مرئي HLS / MP4'}</div>
+                <button onclick="startMedia('video', '${book.id}', '${sess.id}')" class="w-12 h-12 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-lg cursor-pointer">
+                  ${videoPlaying ? '⏸' : '▶'}
+                </button>
+                <div id="sess-video-pos" class="absolute bottom-2 left-3 text-xs font-mono opacity-80">${formatSecs(state.media.videoPos)}</div>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Audio Player (when audioUrl exists) -->
+          ${sess.audioUrl ? `
+            <div class="p-card rounded-2xl p-3.5 space-y-3">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold">🎧 مشغل الدرس الصوتي</span>
+                <span class="p-muted">${sess.videoUrl ? 'متبادل الحصرية مع الفيديو' : 'صوت فقط'}</span>
+              </div>
+              <input id="sess-audio-bar" type="range" min="0" max="${sess.durationSeconds || 1200}" value="${Math.floor(state.media.audioPos)}" oninput="state.media.audioPos = Number(this.value); updateMediaTimersOnly();" class="w-full accent-emerald-600" />
+              <div class="flex justify-between text-xs font-mono p-muted">
+                <span id="sess-audio-pos">${formatSecs(state.media.audioPos)}</span>
+                <span>${formatSecs(sess.durationSeconds || 1200)}</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <button onclick="seekMedia('audio', -10)" class="px-2.5 py-1.5 rounded-lg p-card-soft text-xs font-mono cursor-pointer">-١٠ث</button>
+                <button onclick="startMedia('audio', '${book.id}', '${sess.id}')" class="w-11 h-11 rounded-full p-accent-bg flex items-center justify-center text-base font-bold cursor-pointer">
+                  ${audioPlaying ? '⏸' : '▶'}
+                </button>
+                <button onclick="seekMedia('audio', 15)" class="px-2.5 py-1.5 rounded-lg p-card-soft text-xs font-mono cursor-pointer">+١٥ث</button>
+              </div>
+              <!-- Speed Controls -->
+              <div class="flex items-center justify-center gap-1.5 pt-1 border-t p-border">
+                ${[1.0, 1.25, 1.5, 2.0].map(sp => `
+                  <button onclick="setMediaSpeed(${sp})" class="px-2 py-1 rounded-lg text-xs font-mono cursor-pointer ${state.media.speed === sp ? 'p-accent-soft font-bold' : 'p-muted'}">
+                    ${sp}x
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Synchronized Study Notes with Clickable (1) Footnotes -->
+          <div class="p-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between text-xs p-muted">
+              <span class="font-bold">ملخص وفوائد الدرس</span>
+              <span>انقر على (١) للتخريج</span>
+            </div>
+            <div class="font-arabic-reading reading-text">
+              ${renderMatnWithFootnoteChips(sess.summaryOrContent || '', sess.footnotes || '')}
+            </div>
+
+            ${sess.quranReferences ? `
+              <button onclick="openQuranSheet('${encodeURIComponent(JSON.stringify(sess.quranReferences))}', 'الآيات المرتبطة بالدرس')" class="w-full py-2 px-3 rounded-xl p-accent-soft text-xs font-bold flex items-center justify-between cursor-pointer">
+                <span>📖 استعراض الآيات المذكورة في الدرس</span>
+                <span>فتح ←</span>
+              </button>
+            ` : ''}
+
+            ${sess.linkedZikerId ? `
+              <button onclick="navigate('ziker-detail', { zikerId: ${sess.linkedZikerId} })" class="w-full py-2 px-3 rounded-xl p-gold-soft text-xs font-bold flex items-center justify-between cursor-pointer">
+                <span>🔗 الانتقال إلى باب الذكر المرتبط</span>
+                <span>${stripInlineRefs(MASTER_ZIKERS[sess.linkedZikerId].name)} ←</span>
+              </button>
+            ` : ''}
+          </div>
+
+          <!-- Previous / Next Session in Flattened Sequence -->
+          <div class="grid grid-cols-2 gap-2">
+            <button ${prevSess ? `onclick="navigate('session', { bookId: '${book.id}', sessionId: '${prevSess.id}' }, false)"` : 'disabled'} class="py-2 px-3 rounded-xl p-card text-xs font-bold cursor-pointer disabled:opacity-40">
+              → الدرس السابق
+            </button>
+            <button ${nextSess ? `onclick="navigate('session', { bookId: '${book.id}', sessionId: '${nextSess.id}' }, false)"` : 'disabled'} class="py-2 px-3 rounded-xl p-card text-xs font-bold cursor-pointer disabled:opacity-40">
+              الدرس التالي ←
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- UNIFIED SEARCH SCREEN (ARABIC NORMALIZATION + 7-LEVEL RANKING) ---
+    let searchDebounce = null;
+    function onSearchInput(val) {
+      state.search.query = val;
+      clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(() => {
+        renderSearchResultsOnly();
+        renderTelemetry();
+      }, 220);
+    }
+
+    function switchSearchScope(scope) {
+      state.search.scope = scope;
+      renderViewport(); // Instant on scope switch!
+      renderTelemetry();
+    }
+
+    function renderSearchResultsHtml() {
+      const res = executeUnifiedSearch(state.search.query, state.search.scope);
+      state.search.lastNorm = res.queryNorm;
+
+      if (res.queryNorm.length < 2) {
+        return `
+          <div class="p-card-soft rounded-2xl p-4 text-center space-y-2.5">
+            <div class="text-xs p-muted">أدخل حرفين على الأقل للبحث الموحّد (يدعم إزالة التشكيل وتوحيد الألف والتاء المربوطة)</div>
+            <div class="flex flex-wrap justify-center gap-1.5">
+              ${['اية الكرسي', 'استغفار', 'السفر', 'عرفة', 'الوتر'].map(s => `
+                <button onclick="state.search.query='${s}'; renderViewport(); renderTelemetry();" class="px-2.5 py-1 rounded-lg p-card text-xs font-semibold cursor-pointer">${s}</button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        ${res.booksSkippedOffline ? `
+          <div class="p-2.5 rounded-xl p-gold-soft text-xs">
+            ⚠️ وضع أوفلاين (الكتب غير مخزنة) — تم البحث في الأذكار بنجاح دون انقطاع.
+          </div>
+        ` : ''}
+        <div class="text-xs p-muted flex justify-between px-1">
+          <span>النتائج: ${toArNum(res.results.length)} (مرتّبة بالأولوية)</span>
+          <span class="font-mono">norm: "${escapeHtml(res.queryNorm)}"</span>
+        </div>
+        ${res.results.length === 0 ? `
+          <div class="p-card rounded-2xl p-5 text-center text-xs p-muted">لا توجد نتائج مطابقة لـ «${escapeHtml(state.search.query)}»</div>
+        ` : res.results.map(r => `
+          <div onclick='navigate("${r.route.screen}", ${JSON.stringify(r.route.params)})' class="p-card rounded-2xl p-3 space-y-1.5 cursor-pointer">
+            <div class="flex items-center justify-between text-xs">
+              <span class="px-2 py-0.5 rounded p-accent-soft font-bold">أولوية ${toArNum(r.priority)} • ${r.typeLabel}</span>
+              <span class="p-muted truncate max-w-[140px]">${escapeHtml(r.badge)}</span>
+            </div>
+            <div class="text-sm font-bold">${r.titleHtml}</div>
+            <div class="text-xs p-muted leading-relaxed">${r.snippetHtml}</div>
+          </div>
+        `).join('')}
+      `;
+    }
+
+    function renderSearchResultsOnly() {
+      const box = document.getElementById('search-results-box');
+      if (box) box.innerHTML = renderSearchResultsHtml();
+    }
+
+    function renderSearchScreen() {
+      return `
+        <div class="p-4 space-y-3">
+          <div class="flex items-center gap-2">
+            <button onclick="goBack()" class="px-2.5 py-2 rounded-xl p-card text-xs font-bold cursor-pointer">→</button>
+            <input id="search-input" type="text" value="${escapeHtml(state.search.query)}" oninput="onSearchInput(this.value)" placeholder="ابحث في الأذكار والكتب والآيات..." class="flex-1 px-3 py-2 rounded-xl p-card text-sm outline-none" autofocus />
+            ${state.search.query ? `<button onclick="state.search.query=''; renderViewport();" class="px-2 py-2 rounded-xl p-card-soft text-xs cursor-pointer">✕</button>` : ''}
+          </div>
+
+          <!-- Scopes -->
+          <div class="grid grid-cols-3 gap-1.5">
+            ${[['all','الكل'],['azkar','الأذكار'],['books','الكتب والدروس']].map(([k, lbl]) => `
+              <button onclick="switchSearchScope('${k}')" class="py-1.5 rounded-xl text-xs font-bold cursor-pointer ${state.search.scope === k ? 'p-accent-bg' : 'p-card'}">
+                ${lbl}
+              </button>
+            `).join('')}
+          </div>
+
+          <div id="search-results-box" class="space-y-2.5">
+            ${renderSearchResultsHtml()}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- 4-LAYER PRAYER TIMES RELIABILITY SCREEN ---
+    function renderPrayerScreen() {
+      const pr = computePrayerEngine();
+      const today = getTodayDates();
+
+      return `
+        <div class="p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold">مواقيت الصلاة</h2>
+              <div class="text-xs p-muted">${pr.city} • ${toArNum(today.hijri.day)} ${today.hijri.monthNameAr} ${toArNum(today.hijri.year)} هـ</div>
+            </div>
+            ${pr.hasOverride ? `<span class="text-xs px-2 py-1 rounded-lg p-gold-soft font-bold">تخصيص يدوي نشط</span>` : ''}
+          </div>
+
+          <!-- Layer 2: Clock Drift Warning -->
+          ${pr.hasDriftWarning ? `
+            <div class="p-3 rounded-2xl p-danger-soft text-xs space-y-1">
+              <div class="font-bold">⚠️ حماية الوقت الخاطئ (TimeSyncService)</div>
+              <div>ساعة جهازك تختلف عن التوقيت العالمي الموثّق بمقدار ${toArNum(Math.abs(pr.clockOffsetMin))} دقيقة. تم اعتماد التوقيت الموثّق تلقائيًا.</div>
+            </div>
+          ` : ''}
+
+          <!-- Layer 1: Next Prayer UTC Countdown -->
+          <div class="p-accent-bg rounded-3xl p-4 space-y-2">
+            <div class="flex items-center justify-between text-xs opacity-90">
+              <span>الصلاة القادمة</span>
+              <span>${pr.isTomorrowFajr ? 'هدف: فجر الغد الفعلي (+١د انزياح شمسي)' : 'طرح UTC مباشر'}</span>
+            </div>
+            <div class="flex items-end justify-between">
+              <div class="text-2xl font-bold">${pr.nextSlot.ar}</div>
+              <div class="text-2xl font-bold font-mono tabular-nums">
+                -${toArNum(Math.floor(pr.remainingMin / 60))}س ${toArNum(pr.remainingMin % 60)}د
+              </div>
+            </div>
+            <div class="text-xs opacity-85">
+              توقيت الموقع (UTC+${toArNum(pr.effectiveOffsetMin / 60)}): ${formatMinutes12(pr.nextSlot.wallMin)}
+            </div>
+          </div>
+
+          <!-- Daily Prayer Slots + Per-Prayer Fine Tuning -->
+          <div class="p-card rounded-2xl divide-y p-border">
+            ${pr.slots.map(s => {
+              const isNext = s.key === pr.nextSlot.key && !pr.isTomorrowFajr;
+              return `
+                <div class="px-3.5 py-2.5 flex items-center justify-between ${isNext ? 'p-accent-soft' : ''}">
+                  <div>
+                    <div class="text-sm font-bold">${s.ar}</div>
+                    <div class="text-xs p-muted font-mono">UTC ${formatMinutes24(s.utcMin)} ${s.tuning !== 0 ? `(${s.tuning > 0 ? '+' : ''}${toArNum(s.tuning)}د)` : ''}</div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-bold font-mono tabular-nums">${formatMinutes12(s.wallMin)}</span>
+                    <div class="flex items-center gap-1">
+                      <button onclick="tunePrayer('${s.key}', -1)" class="w-6 h-6 rounded-md p-card-soft text-xs font-bold cursor-pointer">-</button>
+                      <button onclick="tunePrayer('${s.key}', 1)" class="w-6 h-6 rounded-md p-card-soft text-xs font-bold cursor-pointer">+</button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Layer 4: Safeguards & Overrides -->
+          <div class="p-card rounded-2xl p-3.5 space-y-3 text-xs">
+            <div class="font-bold">إعدادات الموثوقية والتخصيص (Layer 4)</div>
+
+            <div class="space-y-1">
+              <div class="p-muted">التوقيت الصيفي (DST Override)</div>
+              <div class="grid grid-cols-3 gap-1">
+                ${[['auto','تلقائي'],['summer','صيفي +١س'],['winter','شتوي -١س']].map(([k,l]) => `
+                  <button onclick="state.prayer.dstMode='${k}'; renderAll();" class="py-1.5 rounded-lg font-semibold cursor-pointer ${state.prayer.dstMode === k ? 'p-accent-bg' : 'p-card-soft'}">${l}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="p-muted">هيئة الحساب</div>
+              <select onchange="state.prayer.authority=this.value; renderAll();" class="w-full p-2 rounded-lg p-card-soft outline-none">
+                ${Object.entries(AUTHORITIES).map(([k,a]) => `<option value="${k}" ${state.prayer.authority === k ? 'selected' : ''}>${a.name}</option>`).join('')}
+              </select>
+            </div>
+
+            <div class="space-y-1">
+              <div class="p-muted">مذهب العصر</div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button onclick="state.prayer.asrMethod='majority'; renderAll();" class="py-1.5 rounded-lg font-semibold cursor-pointer ${state.prayer.asrMethod === 'majority' ? 'p-accent-bg' : 'p-card-soft'}">الجمهور (الشافعي/المالكي/الحنبلي)</button>
+                <button onclick="state.prayer.asrMethod='hanafi'; renderAll();" class="py-1.5 rounded-lg font-semibold cursor-pointer ${state.prayer.asrMethod === 'hanafi' ? 'p-accent-bg' : 'p-card-soft'}">الحنفي</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function tunePrayer(key, delta) {
+      const cur = state.prayer.tuning[key] || 0;
+      state.prayer.tuning[key] = Math.max(-30, Math.min(30, cur + delta));
+      renderAll();
+    }
+
+    // --- 100% OFFLINE DUAL HIJRI/MILADY CALENDAR + FIQH ENGINE + CONVERTER ---
+    function renderCalendarScreen() {
+      const cal = state.calendar;
+      const isHijriPrimary = cal.primaryMode === 'hijri';
+      let days = [];
+      let headerPrimary = '';
+      let headerSecondary = '';
+
+      if (isHijriPrimary) {
+        const len = hijriMonthLength(cal.viewHijriYear, cal.viewHijriMonth);
+        headerPrimary = `${HIJRI_MONTHS[cal.viewHijriMonth]} ${toArNum(cal.viewHijriYear)} هـ`;
+        for (let d = 1; d <= len; d++) {
+          const jdn = hijriToJdn(cal.viewHijriYear, cal.viewHijriMonth, d) - state.hijriOffset;
+          const greg = jdnToGreg(jdn);
+          const wd = jdnToWeekday(jdn);
+          days.push({ jdn, primary: d, secondary: greg.day, hijri: { year: cal.viewHijriYear, month: cal.viewHijriMonth, day: d }, greg, wd, occasions: getFiqhOccasions(cal.viewHijriMonth, d, wd) });
+        }
+        const firstG = days[0].greg;
+        const lastG = days[days.length - 1].greg;
+        headerSecondary = firstG.month === lastG.month
+          ? `${GREG_MONTHS[firstG.month]} ${toArNum(firstG.year)}`
+          : `${GREG_MONTHS[firstG.month]} – ${GREG_MONTHS[lastG.month]} ${toArNum(lastG.year)}`;
+      } else {
+        const len = gregMonthLength(cal.viewGregYear, cal.viewGregMonth);
+        headerPrimary = `${GREG_MONTHS[cal.viewGregMonth]} ${toArNum(cal.viewGregYear)} م`;
+        for (let d = 1; d <= len; d++) {
+          const jdn = gregToJdn(cal.viewGregYear, cal.viewGregMonth, d);
+          const hijri = jdnToHijri(jdn + state.hijriOffset);
+          const wd = jdnToWeekday(jdn);
+          days.push({ jdn, primary: d, secondary: hijri.day, hijri, greg: { year: cal.viewGregYear, month: cal.viewGregMonth, day: d }, wd, occasions: getFiqhOccasions(hijri.month, hijri.day, wd) });
+        }
+        const firstH = days[0].hijri;
+        const lastH = days[days.length - 1].hijri;
+        headerSecondary = firstH.month === lastH.month
+          ? `${HIJRI_MONTHS[firstH.month]} ${toArNum(firstH.year)} هـ`
+          : `${HIJRI_MONTHS[firstH.month]} – ${HIJRI_MONTHS[lastH.month]} ${toArNum(lastH.year)} هـ`;
+      }
+
+      const startPad = days[0].wd;
+      const sel = days.find(x => x.jdn === cal.selectedJdn) || days[0];
+
+      return `
+        <div class="p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold">التقويم الهجري والميلادي</h2>
+            <button onclick="openConverterSheet()" class="px-2.5 py-1.5 rounded-xl p-accent-soft text-xs font-bold cursor-pointer">⇄ محوّل التواريخ</button>
+          </div>
+
+          <!-- Primary Mode Switch + Quick Jump to Dhul-Hijjah -->
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <div class="flex p-card-soft rounded-xl p-0.5">
+              <button onclick="state.calendar.primaryMode='hijri'; renderViewport();" class="px-2.5 py-1 rounded-lg font-bold cursor-pointer ${isHijriPrimary ? 'p-accent-bg' : ''}">هجري</button>
+              <button onclick="state.calendar.primaryMode='greg'; renderViewport();" class="px-2.5 py-1 rounded-lg font-bold cursor-pointer ${!isHijriPrimary ? 'p-accent-bg' : ''}">ميلادي</button>
+            </div>
+            <button onclick="jumpToDhulHijjah()" class="px-2.5 py-1 rounded-lg p-gold-soft font-bold cursor-pointer">ذو الحجة ١٤٤٨</button>
+          </div>
+
+          <!-- Month Navigator -->
+          <div class="p-card rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <button onclick="stepCalendarMonth(-1)" class="w-8 h-8 rounded-lg p-card-soft font-bold cursor-pointer">→</button>
+              <div class="text-center">
+                <div class="text-sm font-bold">${headerPrimary}</div>
+                <div class="text-xs p-muted">${headerSecondary} • تعديل الهلال (${state.hijriOffset >= 0 ? '+' : ''}${toArNum(state.hijriOffset)})</div>
+              </div>
+              <button onclick="stepCalendarMonth(1)" class="w-8 h-8 rounded-lg p-card-soft font-bold cursor-pointer">←</button>
+            </div>
+
+            <!-- Weekday Headers -->
+            <div class="grid grid-cols-7 gap-1 text-center text-xs p-muted font-semibold">
+              ${['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'].map(w => `<div>${w}</div>`).join('')}
+            </div>
+
+            <!-- Month Grid -->
+            <div class="grid grid-cols-7 gap-1">
+              ${Array(startPad).fill('<div></div>').join('')}
+              ${days.map(d => {
+                const isToday = d.jdn === state.todayJdn;
+                const isSel = d.jdn === sel.jdn;
+                const hasFast = d.occasions.some(o => o.kind === 'fast');
+                const hasForbidden = d.occasions.some(o => o.kind === 'eid' || o.kind === 'forbidden');
+                const hasHajj = d.occasions.some(o => o.kind === 'hajj');
+                return `
+                  <button onclick="state.calendar.selectedJdn=${d.jdn}; renderViewport();" class="py-1.5 rounded-xl flex flex-col items-center justify-center relative cursor-pointer ${isSel ? 'p-accent-bg' : (isToday ? 'p-gold-soft border' : 'p-card-soft')}" style="${isToday && !isSel ? 'border-color: var(--p-gold);' : ''}">
+                    <span class="text-xs font-bold leading-none">${toArNum(d.primary)}</span>
+                    <span class="text-[11px] opacity-70 leading-tight mt-0.5">${toArNum(d.secondary)}</span>
+                    <div class="flex gap-0.5 mt-0.5 h-1.5">
+                      ${hasFast ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>` : ''}
+                      ${hasHajj ? `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>` : ''}
+                      ${hasForbidden ? `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>` : ''}
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Selected Day Fiqh Details + Cross-Module Hajj Link -->
+          <div class="p-card rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold">${WEEKDAYS_AR[sel.wd]} ${toArNum(sel.hijri.day)} ${HIJRI_MONTHS[sel.hijri.month]} ${toArNum(sel.hijri.year)} هـ</span>
+              <span class="p-muted">${toArNum(sel.greg.day)} ${GREG_MONTHS[sel.greg.month]} ${toArNum(sel.greg.year)} م</span>
+            </div>
+            ${sel.occasions.length ? `
+              <div class="space-y-1.5">
+                ${sel.occasions.map(o => `
+                  <div class="p-2 rounded-xl text-xs flex items-center justify-between gap-2 ${o.kind === 'eid' || o.kind === 'forbidden' ? 'p-danger-soft' : (o.kind === 'fast' ? 'p-accent-soft' : (o.kind === 'note' ? 'p-card-soft p-muted' : 'p-gold-soft'))}">
+                    <span class="font-semibold">${o.label}</span>
+                    ${o.hajjZikerId ? `<button onclick="navigate('ziker-detail', { zikerId: ${o.hajjZikerId} })" class="underline font-bold shrink-0 cursor-pointer">دليل الحج ←</button>` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            ` : `<div class="text-xs p-muted">يوم عادي — لا مناسبات أو صيام سني محدد.</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function stepCalendarMonth(delta) {
+      const c = state.calendar;
+      if (c.primaryMode === 'hijri') {
+        c.viewHijriMonth += delta;
+        if (c.viewHijriMonth > 12) { c.viewHijriMonth = 1; c.viewHijriYear++; }
+        if (c.viewHijriMonth < 1)  { c.viewHijriMonth = 12; c.viewHijriYear--; }
+      } else {
+        c.viewGregMonth += delta;
+        if (c.viewGregMonth > 12) { c.viewGregMonth = 1; c.viewGregYear++; }
+        if (c.viewGregMonth < 1)  { c.viewGregMonth = 12; c.viewGregYear--; }
+      }
+      renderViewport();
+    }
+
+    function jumpToDhulHijjah() {
+      state.calendar.primaryMode = 'hijri';
+      state.calendar.viewHijriYear = 1448;
+      state.calendar.viewHijriMonth = 12;
+      state.calendar.selectedJdn = hijriToJdn(1448, 12, 13) - state.hijriOffset;
+      renderViewport();
+    }
+
+    function openConverterSheet() {
+      const html = `
+        <div class="space-y-3 text-xs">
+          <p class="p-muted">تحويل فوري ١٠٠٪ بدون إنترنت مع التحقق من صحة الأيام المستحيلة (مثل ٢٩ فبراير غير الكبيسة أو ٣٠ في شهر هجري ٢٩ يومًا).</p>
+
+          <!-- Gregorian -> Hijri -->
+          <div class="p-card-soft rounded-2xl p-3 space-y-2">
+            <div class="font-bold">ميلادي ← هجري</div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <input id="conv-gy" type="number" value="2026" class="p-1.5 rounded-lg p-card text-center font-mono" placeholder="السنة" />
+              <input id="conv-gm" type="number" value="2" min="1" max="12" class="p-1.5 rounded-lg p-card text-center font-mono" placeholder="الشهر" />
+              <input id="conv-gd" type="number" value="29" min="1" max="31" class="p-1.5 rounded-lg p-card text-center font-mono" placeholder="اليوم" />
+            </div>
+            <button onclick="runGregToHijri()" class="w-full py-1.5 rounded-xl p-accent-bg font-bold cursor-pointer">تحويل إلى هجري</button>
+            <div id="conv-g2h-out" class="p-2 rounded-lg p-card text-center font-semibold">جرّب ٢٩/٢/٢٠٢٦ لاختبار رفض التاريخ المستحيل</div>
+          </div>
+
+          <!-- Hijri -> Gregorian -->
+          <div class="p-card-soft rounded-2xl p-3 space-y-2">
+            <div class="font-bold">هجري ← ميلادي</div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <input id="conv-hy" type="number" value="1448" class="p-1.5 rounded-lg p-card text-center font-mono" placeholder="السنة" />
+              <input id="conv-hm" type="number" value="12" min="1" max="12" class="p-1.5 rounded-lg p-card text-center font-mono" placeholder="الشهر" />
+              <input id="conv-hd" type="number" value="9" min="1" max="30" class="p-1.5 rounded-lg p-card text-center font-mono" placeholder="اليوم" />
+            </div>
+            <button onclick="runHijriToGreg()" class="w-full py-1.5 rounded-xl p-accent-bg font-bold cursor-pointer">تحويل إلى ميلادي</button>
+            <div id="conv-h2g-out" class="p-2 rounded-lg p-card text-center font-semibold">٩ ذو الحجة ١٤٤٨ هـ (يوم عرفة)</div>
+          </div>
+        </div>
+      `;
+      openSheet('محوّل التواريخ المزدوج (أوفلاين)', html);
+    }
+
+    function runGregToHijri() {
+      const y = Number(document.getElementById('conv-gy').value);
+      const m = Number(document.getElementById('conv-gm').value);
+      const d = Number(document.getElementById('conv-gd').value);
+      const out = document.getElementById('conv-g2h-out');
+      const maxD = gregMonthLength(y, m);
+      if (m < 1 || m > 12 || d < 1 || d > maxD) {
+        out.className = 'p-2 rounded-lg p-danger-soft text-center font-bold';
+        out.textContent = `❌ تاريخ غير صالح: شهر ${GREG_MONTHS[m] || m} في سنة ${toArNum(y)} يحتوي على ${toArNum(maxD)} يومًا فقط.`;
+        return;
+      }
+      const jdn = gregToJdn(y, m, d);
+      const h = jdnToHijri(jdn + state.hijriOffset);
+      const wd = WEEKDAYS_AR[jdnToWeekday(jdn)];
+      out.className = 'p-2 rounded-lg p-accent-soft text-center font-bold';
+      out.textContent = `✓ ${wd} • ${toArNum(h.day)} ${h.monthNameAr} ${toArNum(h.year)} هـ`;
+    }
+
+    function runHijriToGreg() {
+      const y = Number(document.getElementById('conv-hy').value);
+      const m = Number(document.getElementById('conv-hm').value);
+      const d = Number(document.getElementById('conv-hd').value);
+      const out = document.getElementById('conv-h2g-out');
+      const maxD = hijriMonthLength(y, m);
+      if (m < 1 || m > 12 || d < 1 || d > maxD) {
+        out.className = 'p-2 rounded-lg p-danger-soft text-center font-bold';
+        out.textContent = `❌ تاريخ هجري غير صالح: ${HIJRI_MONTHS[m] || m} ${toArNum(y)} هـ عدته ${toArNum(maxD)} يومًا فقط.`;
+        return;
+      }
+      const jdn = hijriToJdn(y, m, d) - state.hijriOffset;
+      const g = jdnToGreg(jdn);
+      const wd = WEEKDAYS_AR[jdnToWeekday(jdn)];
+      out.className = 'p-2 rounded-lg p-accent-soft text-center font-bold';
+      out.textContent = `✓ ${wd} • ${toArNum(g.day)} ${GREG_MONTHS[g.month]} ${toArNum(g.year)} م`;
+    }
+
+    // --- SUPPORTING MODULES: WILL, ABOUT, MORE ---
+    function renderWillScreen() {
+      return `
+        <div class="p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <button onclick="goBack()" class="px-2.5 py-1.5 rounded-xl p-card text-xs font-bold cursor-pointer">→ رجوع</button>
+            <button onclick="cycleReadingScale()" class="px-2.5 py-1.5 rounded-xl p-card-soft text-xs font-bold cursor-pointer">حجم الخط: ${state.readingScale.toUpperCase()}</button>
+          </div>
+          <div class="p-card rounded-2xl p-4 space-y-3">
+            <h2 class="text-base font-bold text-center" style="color: var(--p-accent);">وصيتي الشرعية</h2>
+            <div class="font-arabic-reading reading-text space-y-3">
+              <p>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+              <p>هذا ما أوصي به أنا العبد الفقير إلى رحمة ربه: إني أشهد أن لا إله إلا الله وحده لا شريك له، وأن محمدًا عبده ورسوله ﷺ، وأن الساعة آتية لا ريب فيها، وأن الله يبعث من في القبور.</p>
+              <p>أوصي أهلي وولدي ومن تركتُ بعدي بتقوى الله وإصلاح ذات البين، واتباع السنة النبوية في تغسيلي وتكفيني والصلاة عليّ ودفني دون بدعة أو نياحة، والمبادرة بسداد ما عليّ من ديون وحقوق للعباد.</p>
+            </div>
+            <div class="text-xs p-muted pt-2 border-t p-border">
+              يتكيف هذا النص تلقائيًا مع تفضيل حجم خط القراءة العالمي (صغير / متوسط / كبير).
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAboutScreen() {
+      return `
+        <div class="p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <button onclick="goBack()" class="px-2.5 py-1.5 rounded-xl p-card text-xs font-bold cursor-pointer">→ رجوع</button>
+            <span class="text-xs p-muted">الإصدار الموحد • أوفلاين</span>
+          </div>
+          <div class="p-card rounded-2xl p-5 text-center space-y-2.5">
+            <div class="w-14 h-14 mx-auto rounded-2xl p-accent-bg flex items-center justify-center text-2xl font-bold">ص</div>
+            <h2 class="text-lg font-bold">صحيح الأذكار</h2>
+            <p class="text-xs p-muted">مادة علمية موثقة ومحققة من تأليف وإعداد</p>
+            <div class="text-sm font-bold" style="color: var(--p-accent);">فضيلة الشيخ د. وليد بن أمين الرفاعي</div>
+            <p class="text-xs p-muted leading-relaxed pt-1">
+              يجمع التطبيق الأذكار اليومية، القراءة في الصلوات، دليل الحج والعمرة، المسبحة، الكتب والدروس، المواقيت، والتقويم المزدوج في بنية موحدة تعمل دون اتصال بالإنترنت.
+            </p>
+          </div>
+          <div class="p-card rounded-2xl divide-y p-border text-xs">
+            <div class="p-3 flex justify-between"><span>الموقع الرسمي والكتب</span><span class="p-muted">قناة الشيخ الرسمية ←</span></div>
+            <div class="p-3 flex justify-between"><span>منهجية التخريج</span><span class="p-muted">ما صح وثبت من السنة</span></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMoreScreen() {
+      return `
+        <div class="p-4 space-y-3">
+          <h2 class="text-base font-bold">الوحدات والتفضيلات</h2>
+          <div class="p-card rounded-2xl divide-y p-border text-sm">
+            <button onclick="navigate('mesbaha')" class="w-full p-3.5 flex items-center justify-between cursor-pointer"><span>📿 المسبحة الإلكترونية</span><span class="p-muted text-xs">${toArNum(state.mesbaha.count)} ←</span></button>
+            <button onclick="navigate('calendar')" class="w-full p-3.5 flex items-center justify-between cursor-pointer"><span>🌙 التقويم الهجري والميلادي</span><span class="p-muted text-xs">←</span></button>
+            <button onclick="navigate('books')" class="w-full p-3.5 flex items-center justify-between cursor-pointer"><span>🎧 الكتب والدروس</span><span class="p-muted text-xs">←</span></button>
+            <button onclick="navigate('journey')" class="w-full p-3.5 flex items-center justify-between cursor-pointer"><span>🕋 دليل الحج والعمرة</span><span class="p-muted text-xs">←</span></button>
+            <button onclick="openRemindersSheet()" class="w-full p-3.5 flex items-center justify-between cursor-pointer"><span>🔔 جداول التذكير اليومي</span><span class="p-muted text-xs">٤ تنبيهات ←</span></button>
+            <button onclick="navigate('will')" class="w-full p-3.5 flex items-center justify-between cursor-pointer"><span>📜 وصيتي</span><span class="p-muted text-xs">←</span></button>
+            <button onclick="navigate('about')" class="w-full p-3.5 flex items-center justify-between cursor-pointer"><span>🎓 عن التطبيق والمؤلف</span><span class="p-muted text-xs">←</span></button>
+          </div>
+        </div>
+      `;
+    }
+
+    function openRemindersSheet() {
+      const html = `
+        <div class="space-y-2.5 text-xs">
+          ${Object.entries(state.prefs.reminders).map(([k, r]) => `
+            <div class="p-card-soft rounded-xl p-3 flex items-center justify-between">
+              <div>
+                <div class="font-bold text-sm">${r.label}</div>
+                <div class="p-muted font-mono">${toArNum(r.time)}</div>
+              </div>
+              <input type="checkbox" ${r.enabled ? 'checked' : ''} onchange="state.prefs.reminders['${k}'].enabled=this.checked; showToast('تم تحديث جدول التنبيه');" class="w-4 h-4 accent-emerald-600" />
+            </div>
+          `).join('')}
+        </div>
+      `;
+      openSheet('جداول التنبيهات اليومية', html);
+    }
+
+    // =========================================================================
+    // 14. GLOBAL CONTROLS & SCENARIO RUNNERS
+    // =========================================================================
+    function setReadingScale(sc) {
+      state.readingScale = sc;
+      const wrap = document.getElementById('phone-wrapper');
+      wrap.classList.remove('scale-sm', 'scale-md', 'scale-lg');
+      wrap.classList.add(`scale-${sc}`);
+      renderAll();
+    }
+
+    function cycleReadingScale() {
+      const order = ['sm', 'md', 'lg'];
+      const next = order[(order.indexOf(state.readingScale) + 1) % 3];
+      setReadingScale(next);
+      showToast(`حجم خط القراءة: ${next === 'sm' ? 'صغير' : next === 'md' ? 'متوسط' : 'كبير'}`);
+    }
+
+    function setHijriOffset(off) {
+      state.hijriOffset = off;
+      renderAll();
+      showToast(`تم تعديل الهلال إلى ${off >= 0 ? '+' : ''}${toArNum(off)} يوم`);
+    }
+
+    function togglePref(key, val) {
+      state.prefs[key] = val;
+      renderTelemetry();
+    }
+
+    function setSimTime(t) {
+      state.simTime = t;
+      renderAll();
+    }
+
+    function setClockDrift(min) {
+      state.clockDriftMin = min;
+      renderAll();
+    }
+
+    function setNetworkMode(mode) {
+      state.networkMode = mode;
+      if (mode !== 'online') {
+        state.media.audioPlaying = false;
+        state.media.videoPlaying = false;
+      } else {
+        state.media.error = null;
+      }
+      renderAll();
+    }
+
+    function runScenario(sc) {
+      if (sc === 'kursi') {
+        navigate('ziker-detail', { zikerId: 1, focusHadithId: 'z1-h1' });
+        showToast('انقر على (١) للحاشية أو زر الآية أو شرح الشيخ');
+      } else if (sc === 'search') {
+        state.search.query = 'اية الكرسي';
+        state.search.scope = 'all';
+        navigate('search', { defaultScope: 'all' });
+      } else if (sc === 'book-volumes') {
+        navigate('books');
+        showToast('قارن بين كتاب بمجلدات وكتاب يتجاوز المجلدات');
+      } else if (sc === 'drift') {
+        state.clockDriftMin = 18;
+        state.simTime = 'night';
+        navigate('prayer');
+        showToast('ساعة الهاتف +١٨د ووقت بعد العشاء → فجر الغد');
+      } else if (sc === 'tashreeq') {
+        state.calendar.primaryMode = 'hijri';
+        state.calendar.viewHijriYear = 1448;
+        state.calendar.viewHijriMonth = 12;
+        state.calendar.selectedJdn = hijriToJdn(1448, 12, 13) - state.hijriOffset;
+        navigate('calendar');
+        showToast('١٣ ذو الحجة: مستثنى شرعًا من الأيام البيض!');
+      } else if (sc === 'hajj') {
+        navigate('journey', { mode: 'elhaj' });
+      } else if (sc === 'tawbah') {
+        navigate('ziker-detail', { zikerId: 22 });
+        setTimeout(() => {
+          openQuranSheet(encodeURIComponent(JSON.stringify([{surahNumber:112,startAyah:1,endAyah:4},{surahNumber:9,startAyah:1,endAyah:2}])), 'قاعدة فصل البسملة: الإخلاص vs التوبة');
+        }, 120);
+      }
+    }
+
+    function setMobilePane(pane) {
+      const pPhone = document.getElementById('pane-phone');
+      const pLab = document.getElementById('pane-lab');
+      const bPhone = document.getElementById('mob-btn-phone');
+      const bLab = document.getElementById('mob-btn-lab');
+      if (pane === 'phone') {
+        pPhone.classList.remove('hidden');
+        pLab.classList.add('hidden');
+        bPhone.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]';
+        bLab.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]';
+      } else {
+        pPhone.classList.add('hidden');
+        pLab.classList.remove('hidden');
+        bLab.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]';
+        bPhone.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]';
+      }
+    }
+
+    // =========================================================================
+    // 15. MASTER RENDER PIPELINE
+    // =========================================================================
+    function renderViewport() {
+      const vp = document.getElementById('app-viewport');
+      switch (state.screen) {
+        case 'home':         vp.innerHTML = renderHomeScreen(); break;
+        case 'catalog':      vp.innerHTML = renderCatalogScreen(); break;
+        case 'ziker-detail': vp.innerHTML = renderZikerDetailScreen(); break;
+        case 'journey':      vp.innerHTML = renderJourneyScreen(); break;
+        case 'mesbaha':      vp.innerHTML = renderMesbahaScreen(); break;
+        case 'books':        vp.innerHTML = renderBooksScreen(); break;
+        case 'book-detail':  vp.innerHTML = renderBookDetailScreen(); break;
+        case 'session':      vp.innerHTML = renderSessionScreen(); break;
+        case 'search':       vp.innerHTML = renderSearchScreen(); break;
+        case 'prayer':       vp.innerHTML = renderPrayerScreen(); break;
+        case 'calendar':     vp.innerHTML = renderCalendarScreen(); break;
+        case 'will':         vp.innerHTML = renderWillScreen(); break;
+        case 'about':        vp.innerHTML = renderAboutScreen(); break;
+        case 'more':         vp.innerHTML = renderMoreScreen(); break;
+        default:             vp.innerHTML = renderHomeScreen();
+      }
+    }
+
+    function renderChrome() {
+      const meta = PROTOTYPE_META[state.prototype];
+      // Prototype tabs styling
+      ['a','b','c'].forEach(p => {
+        const btn = document.getElementById(`tab-proto-${p}`);
+        if (p === state.prototype) {
+          btn.className = 'proto-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] transition cursor-pointer';
+        } else {
+          btn.className = 'proto-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)] transition cursor-pointer';
+        }
+      });
+
+      // Lab header info
+      document.getElementById('lab-proto-badge').textContent = meta.badge;
+      document.getElementById('lab-proto-title').textContent = meta.title;
+      document.getElementById('lab-proto-desc').textContent = meta.desc;
+      document.getElementById('lab-current-route').textContent = state.screen;
+
+      // Status bar clock & badges
+      const pr = computePrayerEngine();
+      document.getElementById('sb-clock').textContent = formatMinutes24(pr.deviceNowUtcMin + pr.effectiveOffsetMin);
+      document.getElementById('sb-drift-dot').classList.toggle('hidden', !pr.hasDriftWarning);
+      document.getElementById('sb-offline-badge').classList.toggle('hidden', state.networkMode === 'online');
+
+      // Mini Audio Player
+      const mini = document.getElementById('mini-player-bar');
+      const showMini = state.media.audioPlaying && state.screen !== 'session';
+      mini.classList.toggle('hidden', !showMini);
+      if (showMini) {
+        const b = BOOKS_CATALOG.find(x => x.id === state.media.bookId);
+        const s = b ? getAllSessions(b).find(x => x.id === state.media.sessionId) : null;
+        document.getElementById('mini-player-title').textContent = s ? s.title : '';
+        document.getElementById('mini-player-time').textContent = formatSecs(state.media.audioPos);
+        document.getElementById('mini-player-speed').textContent = `${state.media.speed}x`;
+      }
+
+      // Bottom Nav adapted per Prototype
+      const nav = document.getElementById('app-bottom-nav');
+      nav.style.gridTemplateColumns = `repeat(${meta.nav.length}, minmax(0, 1fr))`;
+      nav.innerHTML = meta.nav.map(item => {
+        const active = state.screen === item.id;
+        return `
+          <button onclick="navigate('${item.id}', {}, false)" class="py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer transition ${active ? 'p-accent-soft font-bold' : 'p-muted'}">
+            <span class="text-sm leading-none">${item.icon}</span>
+            <span class="text-[11px] leading-tight truncate max-w-full">${item.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Sync Lab Controls Highlighting
+      const scaleLabels = { sm: 'صغير', md: 'متوسط', lg: 'كبير' };
+      document.getElementById('pref-scale-label').textContent = scaleLabels[state.readingScale];
+      ['sm','md','lg'].forEach(s => {
+        const el = document.getElementById(`btn-scale-${s}`);
+        el.className = s === state.readingScale
+          ? 'py-1.5 rounded-lg text-xs font-semibold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer'
+          : 'py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--background)] cursor-pointer';
+      });
+
+      document.getElementById('pref-hijri-label').textContent = `${state.hijriOffset >= 0 ? '+' : ''}${state.hijriOffset} يوم`;
+      document.querySelectorAll('.hoff-btn').forEach(b => {
+        const active = Number(b.dataset.hoff) === state.hijriOffset;
+        b.className = active
+          ? 'hoff-btn py-1 rounded-md text-xs font-mono border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer'
+          : 'hoff-btn py-1 rounded-md text-xs font-mono border border-[var(--border)] bg-[var(--background)] cursor-pointer';
+      });
+
+      document.querySelectorAll('.simt-btn').forEach(b => {
+        const active = b.dataset.simt === state.simTime;
+        b.className = active
+          ? 'simt-btn py-1.5 rounded-lg text-xs font-semibold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer'
+          : 'simt-btn py-1.5 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] cursor-pointer';
+      });
+
+      document.getElementById('sim-drift-label').textContent = `${state.clockDriftMin >= 0 ? '+' : ''}${state.clockDriftMin} دقيقة`;
+      document.querySelectorAll('.drift-btn').forEach(b => {
+        const active = Number(b.dataset.drift) === state.clockDriftMin;
+        b.className = active
+          ? 'drift-btn py-1 rounded-lg text-xs font-semibold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer'
+          : 'drift-btn py-1 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] cursor-pointer';
+      });
+
+      document.querySelectorAll('.net-btn').forEach(b => {
+        const active = b.dataset.net === state.networkMode;
+        b.className = active
+          ? 'net-btn py-1 rounded-lg text-xs font-semibold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer'
+          : 'net-btn py-1 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] cursor-pointer';
+      });
+    }
+
+    function renderTelemetry() {
+      const pr = computePrayerEngine();
+      const today = getTodayDates();
+      const grid = document.getElementById('telemetry-grid');
+      grid.innerHTML = `
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+          <div class="font-bold text-[var(--muted-foreground)]">1. Prayer UTC & TimeSync</div>
+          <div class="font-mono">trustedUtc: ${formatMinutes24(pr.trustedNowUtcMin)}</div>
+          <div class="font-mono">clockOffset: ${pr.clockOffsetMin}m ${pr.hasDriftWarning ? '⚠️' : '✓'}</div>
+          <div>القادمة: <span class="font-bold">${pr.nextSlot.ar}</span> (${pr.isTomorrowFajr ? 'غدًا' : 'اليوم'})</div>
+        </div>
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+          <div class="font-bold text-[var(--muted-foreground)]">2. Arabic Search Norm</div>
+          <div class="font-mono truncate">raw: "${escapeHtml(state.search.query || '—')}"</div>
+          <div class="font-mono truncate">norm: "${escapeHtml(state.search.lastNorm || '—')}"</div>
+          <div>النطاق: <span class="font-bold">${state.search.scope}</span> • بلا تكرار</div>
+        </div>
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+          <div class="font-bold text-[var(--muted-foreground)]">3. Synced Hijri & Offline</div>
+          <div>الهجري: <span class="font-bold">${toArNum(today.hijri.day)} ${today.hijri.monthNameAr}</span> (offset ${state.hijriOffset})</div>
+          <div>الشبكة: <span class="font-bold">${state.networkMode}</span></div>
+          <div>المناسبات: ${toArNum(today.occasions.length)} نشطة</div>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      renderChrome();
+      renderViewport();
+      renderTelemetry();
+    }
+
+    // Boot
+    renderAll();
+  </script>
+</body>
+</html>
