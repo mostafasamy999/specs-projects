@@ -1,19 +1,20 @@
 # 004 Shifts — Next tasks and open questions (HIGH-LEVEL)
 
-> **Doc v0.8 · 2026-12-01 · synced to changelog CL-17**
+> **Doc v0.10 · 2026-12-14 · synced to changelog CL-19**
 
 ## 1. Next tasks
 
 Done (CL-14, CL-15): the calendar + roster UI against sample data, the filter, the More entry, EN / AR, 13 tests.
+Done (CL-18): the real repository for the shifts API, behind the same interface; 21 mapping tests (53 in all). **Not swapped in yet**: the app still runs on the sample data.
 
 1. **Check it on a device** (dev build): More → Shifts, Week / Month by switch and swipe, sideways swipe, arrows, a day of a not-assigned week, the filter (the branch too: change, close, Reset, one only), Arabic.
 2. **Fix what the code review found (2026-11-29):**
    - a calendar load error replaces the roster with the error card even when the roster loaded (`shift_content_widget.dart`, `_roster`): show the calendar error on the calendar only;
-   - remove the unused activities / requests data (`team_shift_details.dart`, `ShiftEmployee.activities` / `requests`, the fake repository's `_activities` / `_requests`), or decide to bring the tags back.
-3. **Answer the open questions**, at least Q2, Q5, Q9 and Q11.
+   - ~~remove the unused activities / requests data~~: removed (CL-18).
+3. **Answer the open questions**, at least Q2, and B1 – B5 from backend.
 4. **Home calendar shift event** and its tap → `Routes.shifts` with `ShiftsArgs(focusDate)` (needs Q2).
-5. **Design the API** with backend from [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md) §4, then add `api-contracts.md`.
-6. **Swap the fake repository for the real one**, and `canSeeTeam: true` for the real permission.
+5. **Check the real repository against a real response** of each API (B1, B5): `ShiftsRepositoryImplementation`, [api-contracts.md](api-contracts.md). Built (CL-18), never called against a server.
+6. ~~Swap the fake repository for the real one~~: done in `cd46be8b` (`di/repository_injector.dart`). Left: delete `FakeShiftsRepository` and its now unused import there, once task 5 is done. `canSeeTeam: true` stays (no permission id, R4).
 7. **Maestro flows** for S1–S7.
 
 ## 2. Open questions
@@ -22,14 +23,13 @@ Done (CL-14, CL-15): the calendar + roster UI against sample data, the filter, t
 |---|---|---|---|---|
 | Q1 | Does every user see #ShiftsScreen, or does it need an ESS permission too? | Product | Assumed: everyone (R3) | Decides whether the More row is always shown. |
 | Q2 | What `referenceId` will shift events have in the calendar response? | Backend | Open | Without it, a shift event opens #RequestDetails (R2). |
-| Q5 | How does the app know a week is assigned vs day off? (a published flag per week / day) | Backend | Open | "Day off" vs "Not assigned yet" (R11, R23). |
 | Q6 | Should tapping a person in the roster open anything? | Product | Assumed: no (R22) | Activities / requests tags were removed in CL-15. |
-| Q9 | ESS permission id for the team in the roster. | Backend | Open. Stand-in: `canSeeTeam: true` hard-coded | R4. |
-| Q11 | When the user moves to another week or month, should the selected day move with it (same weekday, or the 1st) or stay? | Product | Assumed: stays (R10) | Today the roster can show a day that is no longer on screen. |
-| Q12 | A night shift (23:00 – 07:00) crosses midnight: is it on the day it starts only? The v0.2 overview had overnight shifts out of scope; the sample data has them. | Product + Backend | Open | Which day's roster and calendar cell show it. |
-| Q13 | Does the API send attendance (in / late / missing) per person per shift, and is "missing" decided by the server? | Backend | Open | R20 depends on it. |
 | Q14 | Is the "Not assigned" cell colour approved? The design has none. | Design | Assumed: yes (R11) | |
 | Q15 | Is a person in the roster of the branch of their **shift that day** (on leave: their usual branch), or always of their own branch? Should the manager see their own row in every branch? | Product + Backend | Assumed: of the shift; the manager too (R23d) | Who is in each roster. |
-| Q16 | Which branches can a manager see (from which API), which one is theirs, and what does one with no branch see? | Backend + Product | Assumed: the API sends the list and marks theirs; with none, only themselves (R23a, R23e) | The first branch, and the field. |
+| B1 | The full response shape with `leaveId`, `homeBranchId`, `source`, `shiftGroupId`, `shiftGroupIds`, or one sample response of each API. | Backend | Open. Models built from the PDF plus backend's answers; `source` and the shift group fields not read | Every mapping (api-contracts.md). |
+| B2 | The company's time zone: the shift start is company time, `checkInAt` is UTC. | Backend | Assumed: the phone is in the company's time zone (R20) | Missing / late can be off by the zone difference. |
+| B3 | Is there a grace period before a check in counts as late? | Backend | Assumed: none (R20) | "Late 1m" for a check in one minute after the start. |
+| B4 | Standby (`offKind` 4): a day off, or its own label? | Product + Backend | Assumed: a day off (R11) | The calendar cell and the roster. |
+| B5 | When are both APIs on the dev server? | Backend | Open | Nothing can be checked against real data (next task 5). |
 
-Closed: Q10 (no people filter any more, CL-16), Q3 (no fixed week; now Sunday – Saturday as on Home, CL-14), Q4 (date range removed, CL-15), Q7 (the user is in the roster with a "You" tag, CL-14), Q8 (no "No matching shift" days; filter narrows the roster only, CL-14).
+Closed: Q11 (moving the page selects its first day, R10, CL-19), Q5 (no week flag: `shiftId` null = not assigned, a shift that isn't a working day = day off, CL-18), Q9 (no permission id: a manager is someone with direct reports, CL-18), Q12 (a night shift is on its start day only, CL-18), Q13 (no attendance per shift: the app compares today's check in with the shift start, today only, CL-18), Q16 (the branches the direct reports work in this month plus the manager's own; with none, only themselves, CL-18), Q10 (no people filter any more, CL-16), Q3 (no fixed week; now Sunday – Saturday as on Home, CL-14), Q4 (date range removed, CL-15), Q7 (the user is in the roster with a "You" tag, CL-14), Q8 (no "No matching shift" days; filter narrows the roster only, CL-14).

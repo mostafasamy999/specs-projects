@@ -1,6 +1,6 @@
 # 004 Shifts — Feature overview (HIGH-LEVEL)
 
-> **Doc v0.8 · 2026-12-01 · spec v0.8 · synced to changelog CL-17**
+> **Doc v0.9 · 2026-12-14 · spec v0.9 · synced to changelog CL-18**
 
 ## What it is
 
@@ -41,7 +41,7 @@ The design is `preview-talentlink/feature/Shift Module.html` (CL-14), with the c
 
 ## Status
 
-**UI built on `feature/shift-break-violation` against sample data (CL-17, not committed yet).** 32 tests pass (`shifts_cubit_test.dart` 20, `shift_filter_test.dart` 6, `shifts_screen_test.dart` 6). Rendered headless in English and Arabic; **not checked on a device**. **Not done:** the Home calendar shift event (Q2), the real API, the team permission id (Q9, `canSeeTeam: true` is hard-coded). See [next-tasks-open-questions.md](next-tasks-open-questions.md).
+**UI built on `feature/shift-break-violation`, on the real shifts API** (CL-18, [api-contracts.md](api-contracts.md)); never checked against a real response (B1, B5). 56 tests pass (`shifts_repository_implementation_test.dart` 21, `shifts_cubit_test.dart` 20, `shift_filter_test.dart` 6, `shifts_screen_test.dart` 9). Rendered headless in English and Arabic; **not checked on a device**. **Not done:** the Home calendar shift event (Q2), the real API, the team permission id (Q9, `canSeeTeam: true` is hard-coded). See [next-tasks-open-questions.md](next-tasks-open-questions.md).
 
 ## Where to look next
 

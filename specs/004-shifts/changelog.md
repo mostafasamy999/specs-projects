@@ -1,15 +1,46 @@
 # 004 Shifts: Changelog
 
-## Latest status (2026-12-01)
+## Latest status (2026-12-14)
 
 | | |
 |---|---|
-| Spec version | **v0.8** |
-| Latest entry | **CL-17**: the branch is in the filter, not on the screen |
-| App code | branch `feature/shift-break-violation`, committed except CL-17. UI on the fake repository. API and Home calendar event not built |
-| QA | 32 tests pass (20 cubit and calendar, 6 entity, 6 screen). Rendered headless (EN / AR). Nothing checked on a device. No Maestro flows |
+| Spec version | **v0.10** |
+| Latest entry | **CL-19**: moving the calendar selects the new page's first day |
+| App code | branch `feature/shift-break-violation`. CL-18 committed (`cd46be8b`), with `ShiftsRepositoryImplementation` registered in DI. CL-19 not committed. Home calendar event not built |
+| QA | 56 tests pass (21 repository mapping, 20 cubit and calendar, 6 entity, 9 screen). Never checked against a real response (B1, B5). Nothing checked on a device. No Maestro flows |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-19 · 2026-12-14 — v0.10 — Moving the calendar selects the new page's first day
+
+- **Change:** the arrows and a sideways swipe select the first day of the new page and load its roster: the Sunday of the week, or the 1st of the month. A Week / Month change still keeps the selected day.
+- **Reason:** product owner, 2026-12-14 (Q11).
+- **Affected area:** R10, S2; Q11 closed. `shift_calendar_section_widget.dart` (`_move` calls `onDayTap(pageStart)`), the comment of `ShiftsCubit.selectDay`. No new strings, no API change.
+- **QA impact:** 3 screen tests (arrows in the week view, a sideways swipe, the month view selects the 1st). 56 pass. Not checked on a device.
+- **Decisions:**
+  - In the month view the 1st is selected, not the first cell (a faded day of the month before, which can't be tapped).
+
+---
+
+## CL-18 · 2026-12-14 — v0.9 — The shifts API: real repository, rules follow the API
+
+- **Change:**
+  - **API layer** (plan steps 1 – 5): `ShiftsApiService` (`GetMyShiftSchedule`, `GetMyTeamAttendance`), their requests and models, two `APIKeys`, and `ShiftsRepositoryImplementation` behind the same `ShiftsRepository`. The mapping, the branch and type filters and the grouping are in the repository, as the API has neither parameter. Contract: [api-contracts.md](api-contracts.md).
+  - **Removed what the API can't give** (step 6): the "more than one shift" dots and their legend entry; a person in two groups (`ShiftDay.shifts` is now one `shift`); `team_shift_details.dart` and `ShiftEmployee.activities` / `requests`; the leave dates ("· to 25 Nov"); department under the name is now the position (`ShiftEmployee.position`).
+  - The colour comes from the shift **category** (`Shift.typeId`, `shiftPartOfDayOf`), not the start time; `ShiftOption.start` is removed.
+  - The fake repository follows: one shift a day, leave type names only.
+- **Reason:** backend sent the two APIs on 2026-12-14 ([api-integration-plan.md](api-integration-plan.md)). Product owner, 2026-12-14: shifts only; where the API can't support a rule, the rule changes; the team is direct reports only; R23a stays.
+- **Affected area:** R4, R5, R11, R18, R20, R23, R23a, R23e, R26, §1 legend and row, S1, S4. Q5, Q9, Q12, Q13 and Q16 closed; B1 – B5 added. Code: `data/sources/remote/talent_link_hr/shifts/`, `data/repositories/shifts/`, `domain/entities/shifts/`, `shift_calendar_cell_widget.dart`, `shift_calendar_legend_widget.dart`, `shift_palette.dart`, `shift_roster_row_widget.dart`, `shifts_filter_sheet_widget.dart`. No new strings; `shiftLegendMultiple` is no longer used. Cubit, screen and `ShiftsRepository` unchanged.
+- **QA impact:** 21 new mapping tests (each kind of day, night and split shifts, 12-hour times, the branch and type filters, the "You" row, missing and late); 2 existing tests changed (one shift a day, colour from the category). 53 pass. Never called against a server; not checked on a device.
+- **Decisions:**
+  - The DI swap (plan step 7) waits for a real response; the fake stays until then.
+  - Assumed until backend answers: models from the PDF plus `homeBranchId` / `leaveId` (B1); the phone is in the company's time zone (B2); no grace period (B3); standby is a day off (B4).
+  - A manager's roster makes two schedule calls (own and team) and, today, the attendance call. If the attendance call fails, the roster shows with no pills.
+  - The filter lists make two schedule calls for this month. The manager's own branch is added when the team has nobody there.
+  - "Not assigned" in the roster comes from the user's own day (plan step 3), so a manager with no shift that day sees the banner, not the team (R23).
+  - The user's own row gets a pill only if `GetMyTeamAttendance` lists them.
 
 ---
 

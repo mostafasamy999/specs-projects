@@ -1,15 +1,147 @@
 # 006 Attendance violations: Changelog
 
-## Latest status (2026-12-01)
+## Latest status (2026-12-15)
 
 | | |
 |---|---|
-| Spec version | **v0.9** |
-| Latest entry | **CL-9**: the manager can decide before the remark |
-| App code | branch `feature/shift-break-violation`, committed (CL-9: the tests are not). UI on the fake repository. API not built; the notification code is assumed (Q1) |
-| QA | 72 tests pass (`violations_cubits_test.dart` 37, `violation_details_screen_test.dart` 24, `violations_screen_test.dart` 6, `open_violations_test.dart` 5). Details rendered headless for CL-5 (EN; AR layout only, the Arabic font was not loaded). Nothing checked on a device. No Maestro flows |
+| Spec version | **v0.11** |
+| Latest entry | **CL-21**: the employee can remark again after a reject |
+| App code | branch `feature/shift-break-violation`, **not committed**. The app uses the real API (`ViolationsRepositoryImplementation`, CL-13); the sample repository is for tests only. Guesses are marked in the code with their question (Q12, Q16 – Q22, Q2). The notification code is assumed (Q1) |
+| QA | 102 tests pass in the violation test files (`violations_cubits_test.dart`, `violation_details_screen_test.dart`, `violations_screen_test.dart`, `open_violations_test.dart`, `violations_mappers_test.dart`). `flutter analyze` clean on the changed files. **Nothing checked on a device, and the app was never run against the server** |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-21 · 2026-12-15 — v0.11 — Remark again after a reject
+
+- **Change:** after a manager rejects an own violation, the employee can remark again (while the server sends `canRemark`). With a remark from the API the card has Edit remark; with none the empty form shows. It is not the employee's turn: no red or grey line, no Home count, no "Closed" banner. After the save the server is assumed to put it back to remarked, so the manager decides again.
+- **Reason:** user request, 2026-12-15.
+- **Affected area:** new R16d and S9; R4, R12, R16c, R17; new Q25. Code: `AttendanceViolation` (`isRejected`, `canAddRemark`, `waitsForManager`; `_canRemarkNow` allows a rejected one; `needsMyRemark` excludes it; `copyWith(clearDecision:)`), `ViolationDetailsState.showsRemarkForm` and `ViolationDetailsCubit.submitRemark` (use `canAddRemark`), `ViolationUi.hint` and the "Sent to your manager" banner (use `waitsForManager`), `FakeViolationsRepository.sendRemark` (accepts it and clears the decision).
+- **QA impact:** 3 new tests (the getters; edit after a reject goes back to remarked; a rejected one with no remark opens the empty form). 102 tests pass. Not checked on a device, and a Reject was never seen from the server.
+
+---
+
+## CL-20 · 2026-12-15 — v0.11 — Update is an Approve with new minutes; no Updated status
+
+- **Change:**
+  - There is no **updated** status and no **Update** decision any more. "Save update" in the details saves an **Approve** (`count: false`) with the new minutes in `newDuration`. The card still reads "35 → 10 min" (`originalMinutes`), with the Approved colour. The toast after Save update is "Violation approved".
+  - `managerDecision: true` is always **rejected**, with or without `originalMinutes`.
+  - The status chips are All, Initial, Remarked, Approved and Rejected: no Updated chip. The server's `statusCounts.updated` is not read.
+  - A decision from the details always sends `newDuration`: the new minutes, or the violation's own minutes when they didn't change (Reject too). A bulk decision sends none.
+  - Fix in the same change: Approve and Reject in the details always failed with "minutes invalid", because they sent no minutes and the app compared them with the violation's. `decide` now takes `minutesText` as optional (null from Approve and Reject); only Save update sends it.
+- **Reason:** user request, 2026-12-15. It replaces the product owner's "keep the five chips" (R11, 2026-12-14) and the Update guess of Q16.
+- **Affected area:** R2, R11, R20, S4, the #ViolationsScreen layout; Q8 and Q16 changed, new Q23 and Q24. Code: `ViolationStatus` and `ViolationDecision` (`attendance_violation.dart`), `ViolationDetailsCubit.decide`, `ViolationsCubit.decideSelected` (its Update guard removed), `ViolationsRepositoryImplementation` (sends `newDuration` always), `RemoteViolationStatusCounts`, `ViolationUi` (the updated label and colours), `violation_details_screen.dart` (Save update = approve), `FakeViolationsRepository` (an update = an approve with changed minutes).
+- **QA impact:** the tests follow: an update is `approved` with `originalMinutes`; new tests for Approve and Reject with no minutes and for an update before the remark. 99 tests pass in the violation test files. Not checked on a device, and not against the server.
+- **Left:** `ViolationNotice.updated`, `vioUpdatedNotice` and `vioStatusUpdated` are no longer used, and some code comments still talk about Update (`attendance_violation.dart`, `decideSelected`, `save_manager_decisions_request.dart`, `ViolationsStatusChipsWidget`). The repository line `newDuration: i.minutes ,` needs `dart format`.
+
+---
+
+## CL-19 · 2026-12-14 — v0.11 — Back to `attendanceTypeId` (CL-17 and CL-18 undone)
+
+- **Change:** the details, the remark and the decisions send the violation's `attendanceTypeId` again (the card's `id`), as in CL-16. The code is the one before commit `ddc5d909` (not committed yet).
+- **Reason:** device test, 2026-12-14: SaveAttendanceRemark with `attendanceTypeId: 1204941` (an `attendanceId`) answered **400 `NotFound` "This violation wasn't found."**, while a remark with the `attendanceTypeId` 96613 had saved. The empty files and history that started CL-17 were not an id problem: the server returned empty lists for every violation (Q19).
+- **Affected area:** the same as CL-17 and CL-18, back as they were. Q20 answered: the key and the value are `attendanceTypeId`.
+- **QA impact:** the 97 tests pass. The same device test also showed a remark with one photo sent as one `file` part (Q12, not saved yet because of the id).
+- **Found:** on a 400 the user sees the generic "couldn't save", not the server's `responseMessage` (Dio throws, and the app doesn't read the body). Not fixed.
+
+---
+
+## CL-18 · 2026-12-14 — v0.11 — Decisions send `attendanceId` too
+
+- **Change:** SaveManagerDecisions (one in the details, several in select mode) now sends each violation's `attendanceId`, under the key `attendanceTypeId` as in Postman. A failed line's id is read as that `attendanceId`; the app only shows its message.
+- **Reason:** user, 2026-12-14, after CL-17.
+- **Affected area:** `ViolationDecisionItem.attendanceId`, `ViolationDecisionFailure.attendanceId` (were `id`), `ViolationsCubit.decideSelected` (takes the `attendanceId` of each picked card), `ViolationDetailsCubit.decide`, `ViolationsRepositoryImplementation`, the sample repository's `decide`. The lists' `attendanceTypeId` is still the card's `id` (picks, keys, the dedup on load more).
+- **QA impact:** the 97 tests pass. Check on a device: Approve, Reject, Update, and a bulk save.
+
+---
+
+## CL-17 · 2026-12-14 — v0.11 — The details and the remark send `attendanceId`
+
+- **Change:** GetAttendanceRemarkDetails and SaveAttendanceRemark now send the violation's `attendanceId` (e.g. 1204941), not its `attendanceTypeId` (96622). The key in the body stays `attendanceTypeId`, as in Postman. SaveManagerDecisions and the lists are unchanged.
+- **Reason:** user, 2026-12-14, after a device test: the details screen used the wrong id.
+- **Affected area:** Q20. `ViolationsRepository.getDetails(attendanceId)` / `sendRemark(attendanceId:)`, their use cases, `ViolationsRepositoryImplementation`, `ViolationDetailsCubit` (`load`, `submitRemark`). The sample repository gives each violation `attendanceId` = 1000 + id and finds it by that.
+- **QA impact:** the 97 tests pass. Check on a device that the files and history load and that a remark saves.
+
+---
+
+## CL-16 · 2026-12-14 — v0.11 — Plan step 7: tests and checks
+
+- **Change:** the violations tests are rewritten for the new contract: the sample repository (`FakeViolationsRepository`) has pages, the proposed status filter and counts, a partial `decide`, and a `delay`. New tests: the status mapping (G4), paging (load more, a failed page, an answer that comes too late), a partial bulk save, the DTO mappers on the real Postman answers (`test/data/sources/remote/violations/violations_mappers_test.dart`), the permission for My team, and the details screen going back to the list after a save.
+- **Reason:** plan step 7.
+- **Affected area:** `test/presentation/blocs/violations/`, `test/presentation/screens/violations/`, `test/data/sources/remote/violations/`.
+- **QA impact:** 97 tests pass (was 72). `flutter analyze` clean on the changed files (two old warnings in the injectors, not from this work). The full `flutter test` has 37 failures, all outside violations; the same 37 fail on the last commit without these changes. Not checked on a device (plan step 7.3).
+
+---
+
+## CL-15 · 2026-12-14 — v0.11 — Plan step 5: screens
+
+- **Change:**
+  - #ViolationsScreen: more violations load at the end of the list ("Couldn't load more violations" + Retry when it fails); the card shows the server's `kindName` and `statusText`, an icon from `code` with a default; a partial bulk save shows "{saved} of {total} violations saved. The others couldn't be saved." in the error colour.
+  - #ViolationDetailsScreen: gets the violation from the list (`ViolationDetailsArgs(violation)`), the files and history from the details call; the info card is employee, type, date + day, difference; the timeline draws the server's history and is hidden when it is empty (Q19); after a save it goes back to the list, which reloads.
+  - My team needs the permission `checkEssPermission(RequestTypeId.myTeamAttendance)` (id 6165), on the list and the Home card, in place of `canSeeTeam: true` (Q2).
+- **Reason:** plan step 5.
+- **Affected area:** R1, R2, R3, R10, R11, R12, R13, R17a, R21, R29, S2, S2a, S7, the screen layout. `violations_screen.dart`, `violation_details_screen.dart`, `violations_args.dart`, `home_violations_card_widget.dart`, the widgets in `screens/violations/widgets/` (new `violations_load_more_widget.dart`).
+- **Strings:** new `vioBulkPartial`, `vioLoadMoreError` (EN, AR). Removed the 17 unused ones (types, shift, expected / actual, bulk update, update title, edited, system).
+- **QA impact:** see CL-16. Not checked on a device: paging, the permission, Arabic, the files.
+- **Decisions:**
+  - The five status chips stay, with the server's counts (Q22, product's answer). Until the server returns `statusCounts`, only All shows a number (`totalCount`).
+  - Overtime rows are dropped from the lists (Q18) until product answers.
+
+---
+
+## CL-14 · 2026-12-14 — v0.11 — Plan step 4: cubits
+
+- **Change:**
+  - `ViolationsCubit`: pages of 20 (`loadMore()`, `hasMore`, `isLoadingMore`, `loadMoreFailed`), a chip filters the loaded pages at once and then reloads page 1 with `status`; picks are int ids; `decideSelected` sends one call and handles a partial result (notice `partial`, the picks stay).
+  - `ViolationDetailsCubit`: `load(violation)` then `getDetails`; `submitRemark` sends the new files and the removed ids; `decide` sends one item; after a save `isDone` (the screen pops); a failure keeps the form and shows the server's message.
+  - `ViolationsSummaryCubit` (Home): counts `needsMyRemark` / `needsMyDecision` on the first page (50) of each list. **Fallback** (Q17): `waitingCount` was 0 on the server while some waited, so it is not used.
+- **Reason:** plan step 4; product's answers on Q15 and Q22.
+- **Affected area:** R4, R7, R11, R12, R16c, R29. `presentation/blocs/violations/`.
+- **QA impact:** see CL-16.
+- **Decisions:** R4 stays (product, Q15): once the manager decides, the app hides the decision and the remark, even when the server still says `canDecide: true`. Backend is asked to return `false` (Q15).
+
+---
+
+## CL-13 · 2026-12-14 — v0.11 — Plan step 3: real repository
+
+- **Change:** new `ViolationsRepositoryImplementation`, registered in `di/repository_injector.dart` in place of the sample repository. Success = `success && statusCode == 200`, else the server's `responseMessage`. A remark sends `MultipartFile.fromFile` per new file; a file that can't be read fails the save.
+- **Reason:** plan step 3.
+- **Affected area:** `data/repositories/violations/`, `di/repository_injector.dart`. `FakeViolationsRepository` moved to the new contract, for tests only.
+- **QA impact:** never run against the server (no token; the saves change data).
+- **Decisions (guesses, marked in the code):** Approve = `count: false`; Reject = `count: true`, no `newDuration`; Update = `count: true` + `newDuration` (Q16). The details body is `{ attendanceTypeId }` (Q20). Several files = the `file` part repeated (Q12). Overtime rows dropped (Q18).
+
+---
+
+## CL-12 · 2026-12-14 — v0.11 — Plan step 2: domain
+
+- **Change:** `AttendanceViolation` follows `MobileViolationItem`: int `id` (`attendanceTypeId`), `kindName`, `code`, `dayName`, `minutes?`, `originalMinutes?`, `managerDecision?`, `hrDecision?`, `statusText`, the server flags. Removed: `ViolationType`, `ViolationEvent`, shift, expected / actual, timeline. New `ViolationsPage`, `ViolationDetails` (+ `ViolationHistoryStep`), `ViolationDecisionItem`, `ViolationDecisionsResult`. The repository has 4 calls: `getViolations`, `getDetails`, `sendRemark`, `decide` (one and several). Use cases follow; `GetViolationUseCase` and `DecideViolationUseCase` removed.
+- **Reason:** plan step 2.
+- **Affected area:** `domain/entities/violations/`, `domain/repositories/violations/`, `domain/usecase/violations/`, `di/use_case_injector.dart`.
+- **Decisions:** the status is mapped in one place, `AttendanceViolation.status` (G4): no manager decision → initial, or remarked with an excuse; `false` → approved; `true` → updated when `originalMinutes` is set, else rejected. A guess until Q15 / Q16 are answered.
+
+---
+
+## CL-11 · 2026-12-14 — v0.11 — Plan step 1: data layer
+
+- **Change:** 5 keys in `api_keys.dart`; new Retrofit `ViolationsApiService` with 4 requests and 4 responses in `data/sources/remote/talent_link_hr/violations/`. Every response field is nullable, with `mapToDomain`; an empty remark is the same as none.
+- **Reason:** plan step 1.
+- **Affected area:** the data layer only. [api-contracts.md](api-contracts.md) is new.
+- **Decisions:** the list request also has `violationStatus`, and the answer `statusCounts`: **proposed to backend** for the chips (Q22), not on the server yet. Null fields are left out of the list request (the project's Dart version can't use `includeIfNull: false`).
+
+---
+
+## CL-10 · 2026-12-14 — v0.10 — Backend's APIs read, integration plan written
+
+- **Change:** new [api-integration-plan.md](api-integration-plan.md): the 5 APIs (GetMyViolations, GetTeamViolations, SaveManagerDecisions, GetAttendanceRemarkDetails, SaveAttendanceRemark), the 12 gaps between them and the built code, and 7 steps to connect the app. **No rule and no code changed.**
+- **Reason:** backend sent the PDF "Mobile – Violations APIs" and added the requests to Postman ("TalentLink HR", V2 / Attendance History V2).
+- **Affected area:** next task 5; Q6 closed (partial bulk), Q7 and Q12 answered in part; new Q15 – Q22. The API proposal in the tech doc §2 is replaced by the plan §2.
+- **Rules that will change when the plan is done:** R3, R11 (chips with pages, Q22), R16c (no "get one" API), R29 (bulk is partial), the info card and timeline in the screen layout.
+- **QA impact:** none now. The plan's step 7 lists the tests to fix and the device checks.
+- **Decisions:**
+  - Approve = `count: false`, from the Postman example. Reject and Update are assumed (Q16).
+  - The Postman requests had no saved response. **Same day:** the 5 requests were sent to the "Development Temp" server and saved as Postman examples; what the server does is in the plan §0a. It changed three guesses: the status follows `managerDecision` (the `count` value) with an HR step after it, `waitingCount` does not give the Home numbers, and the history was empty.
+  - Where the PDF and Postman differ (details body, Q20), Postman is used.
 
 ---
 

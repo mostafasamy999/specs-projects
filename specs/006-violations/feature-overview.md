@@ -1,6 +1,6 @@
 # 006 Attendance violations — Feature overview (HIGH-LEVEL)
 
-> **Doc v0.9 · 2026-12-01 · spec v0.9 · synced to changelog CL-9**
+> **Doc v0.11 · 2026-12-15 · spec v0.11 · synced to changelog CL-21**
 
 ## What it is
 
@@ -8,7 +8,7 @@ The attendance policy catches **violations**: late check in, early check out, mi
 
 1. **Initial**: the system found it; the **employee** adds a remark (why it happened).
 2. **Remarked**: waiting for the **manager**.
-3. The manager **approves**, **rejects** or **updates** it (changes its minutes). Then it is closed.
+3. The manager **approves**, **rejects** or **updates** it (changes its minutes; saved as an approve with the new minutes). Then it is closed.
 
 The app has:
 - a **card on #HomeScreen** with how many violations wait for the user (a remark, or a manager's decision);
@@ -34,8 +34,7 @@ Design: `preview-talentlink/concestency_design/TalentLink Prototype.html` (Home 
 
 **Not built yet (in scope)**
 - The backend sending the violation notification: the app opens the list for the assumed `view` code (R33, Q1)
-- The real API (sample data now)
-- The team permission (`canSeeTeam: true` hard-coded, Q2)
+- Backend: the status filter and counts for the chips (Q22), `canDecide: false` after the manager's decision (Q15). The team permission id 6165 is to confirm (Q2)
 
 **Out of scope (for now)**
 - Detecting violations on the phone: the server does it (break overrun from 005 too)
@@ -44,7 +43,7 @@ Design: `preview-talentlink/concestency_design/TalentLink Prototype.html` (Home 
 
 ## Status
 
-**UI built on `feature/shift-break-violation` against sample data, committed.** 72 tests pass (`violations_cubits_test.dart`, `violation_details_screen_test.dart`, `violations_screen_test.dart`). Rendered headless (EN / AR); **not checked on a device**. See [next-tasks-open-questions.md](next-tasks-open-questions.md).
+**Built on `feature/shift-break-violation` and connected to the real API (CL-11 – CL-21), not committed.** 102 tests pass. Some API values are guesses until backend answers (Q16 – Q22). **Not checked on a device, and not run against the server**. See [next-tasks-open-questions.md](next-tasks-open-questions.md).
 
 ## Where to look next
 
@@ -52,5 +51,7 @@ Design: `preview-talentlink/concestency_design/TalentLink Prototype.html` (Home 
 |---|---|
 | Every rule, scenario and screen layout | [user-scenarios-rules.md](user-scenarios-rules.md) |
 | Where it is in the code, how it works, the API shape | [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md) |
+| The backend APIs, the gaps and the steps to connect them | [api-integration-plan.md](api-integration-plan.md) |
+| The API fields and how the app reads them | [api-contracts.md](api-contracts.md) |
 | History of the requirement and decisions | [changelog.md](changelog.md) |
 | What's left, open questions | [next-tasks-open-questions.md](next-tasks-open-questions.md) |

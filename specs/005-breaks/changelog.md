@@ -5,13 +5,20 @@
 | | |
 |---|---|
 | Spec version | **v0.10** |
-| Latest entry | **CL-13**: one break status and its refresh timer |
+| Latest entry | **CL-14**: flexible break start / end / taken in the details sheet |
 | App code | branch `feature/shift-break-violation`, CL-6 – CL-13 committed (last `8d06f83c`: the stub's demo breaks) except the on-break countdown and its string `breakEndIn` (not committed). The break use cases run on `BreaksStubRepository` (bound in `use_case_injector.dart`, TODO); the real repository is ready; team break status still sample data |
 | QA | 97 break tests pass. Full suite last run (before the countdown): 1236 pass, 5 skipped, 37 fail (36 outside breaks, as in CL-12, + the stub test, since fixed). Not checked against a real response or on a device. No Maestro flows |
 
 Newest first, using the same entry template as 001.
 
 ---
+
+## CL-14 · 2026-12-15 — v0.10 — Flexible break shows start, end and times taken in the details sheet
+
+- **Change:** in the details sheet's "Today's breaks", a flexible break's card has a grey row under it (`BreakFlexInfoWidget`, new file `break_flex_info_widget.dart`) with Start (`from`), End (`to`) and Taken (`taken` of `maxTimes`, "1 of 3"; just the count when `maxTimes` is 0). Start / End are left out when the break has no time set. The flexible card's title is now "Flexible · 15 min" (`breakFlexibleShort`), so the times aren't shown twice; the header and fixed breaks are unchanged. No model change: the API already sends `from`, `to`, `maxTimes`, `taken` per break (checked in a 2026-12-14 test-server log).
+- **Reason:** user request, 2026-12-15: show maxTimes, start / end and taken from the API in the break sheet for a flex break.
+- **Affected area:** the details sheet's "Today's breaks" cards. Strings added: `breakFlexibleShort`, `breakInfoStart`, `breakInfoEnd`, `breakInfoTaken`, `breakTakenOf` (en / ar).
+- **QA impact:** `flutter analyze` clean on the changed files. No test added; not checked on a device.
 
 ## CL-13 · 2026-12-13 — v0.10 — One break status and a refresh timer that follows it
 

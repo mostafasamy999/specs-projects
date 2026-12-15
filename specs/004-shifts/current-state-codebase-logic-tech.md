@@ -1,6 +1,6 @@
 # 004 Shifts — Current state: codebase, logic, tech (LOW-LEVEL)
 
-> **Doc v0.8 · 2026-12-01 · synced to changelog CL-17**
+> **Doc v0.9 · 2026-12-14 · synced to changelog CL-18**
 > Code in `~/StudioProjects/talentlink`, branch `feature/shift-break-violation`, 2026-11-29 (committed). §0 lists what is built; §1 how it works; §2 where it plugs in.
 > Audience: an AI or dev building this feature cold. Rules (R1–R30): [user-scenarios-rules.md](user-scenarios-rules.md).
 
@@ -10,21 +10,22 @@ All paths are relative to `lib/src/`.
 
 | Piece | Path | Notes |
 |---|---|---|
-| Entities | `domain/entities/shifts/`: `shift.dart` (`Shift`, `ShiftPartOfDay`, `shiftPartOfDayAt`), `shift_day.dart` (`ShiftDay`, `ShiftDayKind`), `team_shift.dart` (`TeamShiftDay`, `TeamShiftGroup`, `ShiftEmployee`, `ShiftAttendance`), `shift_filter.dart` (`ShiftFilter` (types and `branchId`), `ShiftFilterOptions` (types, branches, `defaultBranch`, `branchOf`), `ShiftBranch`, `ShiftOption`, `shiftDateOnly`), `team_shift_details.dart` | `team_shift_details.dart` (`ShiftActivity`, `ShiftRequest`) and `ShiftEmployee.activities` / `requests` are **no longer shown** (CL-15); remove them or bring the tags back |
+| Entities | `domain/entities/shifts/`: `shift.dart` (`Shift`, `ShiftPartOfDay`, `shiftTypeMorning` / `Evening` / `Night`, `shiftPartOfDayOf` (colour from the category = `typeId`), `shiftPartOfDayAt` (only for a shift with no category)), `shift_day.dart` (`ShiftDay` with one `shift`, `ShiftDayKind`), `team_shift.dart` (`TeamShiftDay`, `TeamShiftGroup`, `ShiftEmployee` (`position`), `ShiftAttendance`), `shift_filter.dart` (`ShiftFilter` (types and `branchId`), `ShiftFilterOptions` (types, branches, `defaultBranch`, `branchOf`), `ShiftBranch`, `ShiftOption`, `shiftDateOnly`) | `team_shift_details.dart` and the activities / requests were removed (CL-18) |
 | Repository + use cases | `domain/repositories/shifts/shifts_repository.dart`; `domain/usecase/shifts/`: `get_my_shifts_use_case.dart`, `get_team_shifts_use_case.dart` (the day roster), `get_shift_filter_options_use_case.dart` | |
-| Sample data | `data/repositories/shifts/fake_shifts_repository.dart` | Registered in `di/repository_injector.dart` (factory). It plays the API: applies the filter and the branch (3: New Cairo is the user's; everyone stays in one, 4 of the team in each, someone in every shift), follows the real clock for attendance. **Replace with the real repository** and delete the file |
+| API | `data/sources/remote/talent_link_hr/shifts/`: `shifts_api_service.dart`, `request/` (`GetMyShiftScheduleRequest`, `GetMyTeamAttendanceRequest`), `model/` (`RemoteShiftSchedule` and its parts, `RemoteTeamAttendance`); `APIKeys.getMyShiftSchedule` / `getMyTeamAttendance` | [api-contracts.md](api-contracts.md). B1: built from the PDF, no real response seen |
+| Real repository | `data/repositories/shifts/shifts_repository_implementation.dart` | All the mapping, the branch and type filters and the grouping, in static functions (`mapMyDays`, `buildRoster`, `buildFilterOptions`) tested on their own. Registered in `di/repository_injector.dart` (`cd46be8b`) |
+| Sample data | `data/repositories/shifts/fake_shifts_repository.dart` | No longer in DI; used by the tests. It plays the API: applies the filter and the branch (3: New Cairo is the user's; everyone stays in one, 4 of the team in each, someone in every shift), follows the real clock for attendance. Swap for the real repository once a real response is checked, then delete it |
 | Cubit | `presentation/blocs/shifts/shifts_cubit.dart` + `shifts_state.dart` | See §1 |
 | Screen | `presentation/screens/shifts/shifts_screen.dart`, `shifts_args.dart` | Listens to the cubit, owns the app bar and the filter sheet |
 | Widgets | `presentation/screens/shifts/widgets/` | `shift_content_widget.dart` (scroll view, day title, roster states), `shift_calendar_section_widget.dart` (owns the page, swipes, arrows), `shift_calendar_page.dart` (`ShiftCalendarPage`), `shift_calendar_cell_widget.dart`, `shift_calendar_legend_widget.dart`, `shift_roster_group_widget.dart` (sticky header + rows), `shift_roster_row_widget.dart`, `shift_roster_empty_widget.dart`, `shifts_filter_sheet_widget.dart`, `shifts_view_toggle_widget.dart`, `shift_palette.dart`, `shift_pill_widget.dart`, `shifts_format.dart`, `shifts_loading_widget.dart`, `shifts_error_widget.dart`, `shifts_filter_icon_widget.dart` |
 | Shared widget | `presentation/widgets/swipeable_animated_container.dart` | The Home calendar's swipe down / up container (R8) |
 | Route | `config/routes/routes_manager.dart`: `Routes.shifts`, `ShiftsArgs(focusDate)` | **Nothing passes `focusDate` yet** (R2, Q2) |
 | More entry | `presentation/screens/more/widgets/more_items_widget.dart` | Shown to everyone (R3) |
-| Tests | `test/presentation/blocs/shifts/shifts_cubit_test.dart` (20), `test/domain/entities/shifts/shift_filter_test.dart` (6), `test/presentation/screens/shifts/shifts_screen_test.dart` (6) | 32 pass |
+| Tests | `test/data/repositories/shifts/shifts_repository_implementation_test.dart` (21), `test/presentation/blocs/shifts/shifts_cubit_test.dart` (20), `test/domain/entities/shifts/shift_filter_test.dart` (6), `test/presentation/screens/shifts/shifts_screen_test.dart` (6) | 53 pass |
 
 **Stand-ins to remove:**
-- `canSeeTeam: true` in `shifts_screen.dart` (comment: `checkEssPermission(RequestTypeId.myTeamAttendance)`). Replace with the shift-team permission (Q9).
-- The shift colour comes from the start time (`shiftPartOfDayAt`), not from the API.
-- Shift type names in the fake data come from `S.current` (Morning / Evening / Night).
+- The fake repository in DI (above).
+- `canSeeTeam: true` in `shifts_screen.dart` **stays**: there is no permission id; the API returns no team for a non-manager, and the cubit then has no branch (R4, R23e). Its comment still names `myTeamAttendance`.
 
 ## 1. How it works
 
@@ -56,9 +57,8 @@ A counter per load (`_calendarRequest`, `_rosterRequest`) drops an answer for a 
 
 | Piece | Path | Change |
 |---|---|---|
-| Permission | `domain/usecase/permissions/check_user_access_use_case.dart`, `enum RequestTypeId` | add `shiftTeam(<id TBD>)` (Q9) and use it for `canSeeTeam` |
 | Home calendar tap (R2) | `upcoming_calendar/widget/leave_groupedView_widget.dart`, `_notificationAction` | a branch for the shift `referenceId` → `Routes.shifts` with `ShiftsArgs(focusDate: event day)`. It must come **before** the "anything else → #RequestDetails" branch |
-| API | `data/sources/remote/talent_link_hr/shifts/` | Retrofit service + models + repository implementation; swap in `di/repository_injector.dart` |
+| DI swap | `di/repository_injector.dart` | `ShiftsRepositoryImplementation()` in place of `FakeShiftsRepository()`, after a real response is checked |
 
 ## 3. How the Home calendar routes events today
 
@@ -67,28 +67,9 @@ The Home calendar (`presentation/screens/home/widgets/calender_widget.dart`) use
 - `1024` or type name contains Task / Visit → #ActivityDetails
 - anything else → #RequestDetails
 
-## 4. Data the UI needs (API out of scope for now)
+## 4. Data the UI needs
 
-**My calendar (from – to, a week or a whole-weeks month)**
-- per day: date, `isAssigned` (week published), `isOnLeave` (approved full-day leave), list of shifts
-- per shift: id, type id, name, start "HH:mm", end "HH:mm", branch name
-- not narrowed by the filter
-
-**Day roster (day, branch id, filter: type ids)**
-- **no branch id: only the user.** With one (a manager): the team, and the user, of that branch (Q15). It replaces `includeTeam`, so the whole team can't be asked for
-- `isAssigned` for that day
-- groups by shift type, each: type id, name, start, end, people; then the on-leave people
-- per person in a shift: id, name, department, branch of that shift, `isMe`, attendance (`scheduled` / `checkedIn` + time / `late` + minutes / `missing`)
-- per person on leave: id, name, department, `isMe`, leave label ("Annual · to 25 Nov")
-- type ids keep only those groups (on leave stays)
-- scope: the user, plus everyone under them with the team permission (full hierarchy)
-
-**Filter lists**
-- shift types (id, name, start time for the colour)
-- for a manager, the branches they can see: id, name, and which one is theirs (Q16)
-
-**Home calendar**
-- shift events in the existing calendar response: new `referenceId`, title = shift name, start / end, date
+Where each piece comes from in the shifts API, and how it is mapped: [api-contracts.md](api-contracts.md). The Home calendar shift event (a new `referenceId` in the calendar response) is in neither API (R2, Q2).
 
 ## 5. Constraints
 
@@ -96,4 +77,4 @@ The Home calendar (`presentation/screens/home/widgets/calender_widget.dart`) use
 - The screen listens to the cubit and handles navigation; content widgets only draw.
 - Every public cubit function gets a comment saying when it's called (from `CLAUDE-Mistakes.md`).
 - Run the full build_runner, never `--build-filter`.
-- Until the API exists, the fake repository is swapped in by DI.
+- Until a real response is checked, the fake repository stays in DI (CL-18).

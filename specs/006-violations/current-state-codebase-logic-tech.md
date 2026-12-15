@@ -1,39 +1,53 @@
 # 006 Attendance violations — Current state: codebase, logic, tech (LOW-LEVEL)
 
-> **Doc v0.9 · 2026-12-01 · synced to changelog CL-9**
-> Code in `~/StudioProjects/talentlink`, branch `feature/shift-break-violation`, 2026-11-29 (committed).
-> Audience: an AI or dev working on this feature cold. Rules (R1–R33): [user-scenarios-rules.md](user-scenarios-rules.md).
+> **Doc v0.11 · 2026-12-15 · synced to changelog CL-21**
+> Code in `~/StudioProjects/talentlink`, branch `feature/shift-break-violation`, 2026-12-15 (**not committed**).
+> Audience: an AI or dev working on this feature cold. Rules (R1–R33): [user-scenarios-rules.md](user-scenarios-rules.md). The API: [api-contracts.md](api-contracts.md); how it was connected: [api-integration-plan.md](api-integration-plan.md).
 
-All paths are relative to `lib/src/`.
+All paths are relative to `lib/src/`. A `Q…` comment in the code marks a guess or a stand-in; search for it.
 
 ## 0. What is built
 
 | Piece | Path | Notes |
 |---|---|---|
-| Entities | `domain/entities/violations/attendance_violation.dart` | `AttendanceViolation` (`isClosed`, `hasMinutes`, `needsMyRemark`, `needsMyDecision`, `canDecide`, `canEditRemark`, `copyWith`), `ViolationEvent` (timeline step), `ViolationType`, `ViolationStatus`, `ViolationDecision` |
-| Repository + use cases | `domain/repositories/violations/violations_repository.dart`; `domain/usecase/violations/`: `get_violations_use_case.dart`, `get_violation_use_case.dart`, `send_violation_remark_use_case.dart`, `decide_violation_use_case.dart`, `decide_violations_use_case.dart` (bulk) | |
-| Sample data | `data/repositories/violations/fake_violations_repository.dart` | **Lazy singleton** in `di/repository_injector.dart`, so a remark or a decision stays while the app runs. 5 own (one per status) and 6 team violations (4 remarked: t1, t4, t5, t6; t5 has no minutes). Lists are newest first. `decideMany` is all or nothing |
-| Cubits | `presentation/blocs/violations/`: `violations_summary_cubit.dart` (Home card), `violations_cubit.dart` + `violations_state.dart` (list + select mode), `violation_details_cubit.dart` + `violation_details_state.dart` | §1 |
-| Home | `presentation/screens/home/widgets/home_violations_card_widget.dart` (`HomeViolationsCardWidget`: load, tap, reload on return), `violations_card_widget.dart` (draws the card) | `home_content_widget.dart` passes it to `CalenderWidget` as `belowCalendar`; `CalenderHomeContentWidget` draws it between the calendar and the selected day's header |
-| List screen | `presentation/screens/violations/violations_screen.dart`, `violations_args.dart` | Listener, navigation, bulk sheet, snack bars, back in select mode |
-| Details screen | `presentation/screens/violations/violation_details_screen.dart` | Pops with `true` when something was saved |
-| Widgets | `presentation/screens/violations/widgets/` | `violations_content_widget.dart`, `violation_card_widget.dart` (check box in select mode), `violations_filter_widgets.dart` (scope toggle, chips), `violations_select_widgets.dart` (select row, bottom bar, bulk sheet), `violation_details_content_widget.dart`, `violation_info_card_widget.dart`, `violation_remark_widgets.dart` (remark card / form, banners, text field, buttons), `violation_manager_widgets.dart` (decision bar, update form), `violation_timeline_widget.dart`, `violation_status_pill_widget.dart`, `violations_message_widgets.dart` (loading / error / empty), `violation_ui.dart` (labels, icons, colours, dates) |
-| Provider | `bottom_navigation_bar_screen.dart` | `ViolationsSummaryCubit` with the Home tab |
-| Routes | `config/routes/routes_manager.dart`: `Routes.violations` (`ViolationsArgs(scope)`), `Routes.violationDetails` (`ViolationDetailsArgs(id)`) | |
-| More entry | `presentation/screens/more/widgets/more_items_widget.dart` | After Shifts |
-| Strings | `lib/l10n/intl_en.arb`, `intl_ar.arb` | `vio*` keys (bulk ones with plurals) |
-| Tests | `test/presentation/blocs/violations/violations_cubits_test.dart` (37); `test/presentation/screens/violations/`: `violation_details_screen_test.dart` (24), `violations_screen_test.dart` (6), `open_violations_test.dart` (5: Home card and notification taps) | Cubits: list, select mode (8), details, Home card. Screens: minutes and buttons (R20), select mode bar and sheet (R26, R28) |
+| API | `data/sources/remote/api_keys.dart`; `data/sources/remote/talent_link_hr/violations/`: `violations_api_service.dart` (Retrofit), `request/` (4), `model/` (4) | DTOs all nullable, `mapToDomain()` at the end of each model file. `GetViolationsRequest.toJson` drops nulls (`includeIfNull: false` needs Dart 3.8) |
+| Real repository | `data/repositories/violations/violations_repository_implementation.dart` | Registered (factory) in `di/repository_injector.dart`. Success = `success && statusCode == 200`, else `DataFailed(responseMessage)`. Drops overtime rows (Q18). Maps a decision to `count` / `newDuration` (Q16) |
+| Sample data | `data/repositories/violations/fake_violations_repository.dart` | **Tests only.** Same contract: pages, the proposed status filter and counts (Q22), partial `decide`, refuses a remark once decided, a `delay`. Own 1 – 5 (one per status), team 11 – 16 (11, 14, 15, 16 remarked; 15 no minutes; 12 initial; 13 approved). 11 has two files; 2, 3, 11, 13 a history step |
+| Entities | `domain/entities/violations/`: `attendance_violation.dart` (`AttendanceViolation`, `ViolationStatus`, `ViolationDecision`), `violations_page.dart`, `violation_details.dart` (+ `ViolationHistoryStep`), `violation_decisions.dart` (`ViolationDecisionItem`, `ViolationDecisionsResult`, `ViolationDecisionFailure`) | Equatable. `id` is the API's `attendanceTypeId` (int) |
+| Repository + use cases | `domain/repositories/violations/violations_repository.dart`; `domain/usecase/violations/`: `get_violations_use_case.dart`, `get_violation_details_use_case.dart`, `send_violation_remark_use_case.dart`, `decide_violations_use_case.dart` (one and several) | |
+| Cubits | `presentation/blocs/violations/`: `violations_summary_cubit.dart` (Home card), `violations_cubit.dart` + `violations_state.dart` (list, pages, select mode), `violation_details_cubit.dart` + `violation_details_state.dart` | §1 |
+| Home | `presentation/screens/home/widgets/home_violations_card_widget.dart`, `violations_card_widget.dart` | As before; the team permission is real (Q2) |
+| List screen | `presentation/screens/violations/violations_screen.dart`, `violations_args.dart` | Listener, navigation, bulk sheet, snack bars (incl. partial), back in select mode |
+| Details screen | `presentation/screens/violations/violation_details_screen.dart` | Gets the violation in `ViolationDetailsArgs`; pops with `true` after a save (`isDone`) |
+| Widgets | `presentation/screens/violations/widgets/` | New `violations_load_more_widget.dart` (the end of a list with more pages). `violation_ui.dart`: `typeLabel` = `kindName`, `typeIcon(code)` with a default, `pillText` = `statusText`, `hint` from the turn getters. `violation_timeline_widget.dart` draws `ViolationHistoryStep`s |
+| Routes | `config/routes/routes_manager.dart`: `Routes.violations` (`ViolationsArgs(scope)`), `Routes.violationDetails` (`ViolationDetailsArgs(violation)`) | |
+| Strings | `lib/l10n/intl_en.arb`, `intl_ar.arb` | `vio*`; new `vioBulkPartial`, `vioLoadMoreError`; the type, shift and bulk-update strings removed (CL-15) |
+| Tests | `test/presentation/blocs/violations/violations_cubits_test.dart` (48), `test/presentation/screens/violations/`: `violation_details_screen_test.dart` (28), `violations_screen_test.dart` (10), `open_violations_test.dart` (5); `test/data/sources/remote/violations/violations_mappers_test.dart` (6) | 97. Status mapping, paging, partial bulk, mappers on the real Postman answers |
 
-**Stand-ins to remove:**
-- `canSeeTeam: true` in `violations_screen.dart` and `home_violations_card_widget.dart` (Q2).
-- The notification `view` code in `request_reference_config.dart` (`attendanceViolation`, assumed, Q1).
+**Stand-ins and guesses (search the code for the Q number):**
+- Q2: the team permission id 6165 (`RequestTypeId.myTeamAttendance`), in `violations_screen.dart` and `home_violations_card_widget.dart`.
+- Q12: several files = the `file` part repeated; a remark with a file was never sent to the server.
+- Q15: `AttendanceViolation.canDecide` / `_canRemarkNow` need `managerDecision == null` (R4 stays).
+- Q16: Reject = `count: true`; an update = Approve (`count: false`) + `newDuration` (CL-20); a decision from the details always sends `newDuration` (the same minutes when unchanged, Reject too), a bulk one none; `managerDecision: true` = rejected.
+- Q17: Home counts the first page (50) of each list, `ViolationsSummaryCubit._pageSize`.
+- Q18: overtime rows dropped in the real repository.
+- Q19 / Q20: the details, remark and decision bodies send the violation's `attendanceTypeId` (CL-19: an `attendanceId` is not found); the history may be empty (the timeline then hides).
+- Q21: no dates sent; no "already decided" error code.
+- Q22: `violationStatus` (request) and `statusCounts` (response) are proposed, not on the server.
+- Q1: the notification `view` code in `request_reference_config.dart`.
 
 ## 1. How it works
 
-**ViolationsSummaryCubit (Home card)**
-- `init({canSeeTeam})` runs **once** (`_isStarted`): the card is in Home's scroll list and can be built again.
-- `reload()` loads mine and (manager) the team's, and counts `needsMyRemark` / `needsMyDecision`. On a failure the card keeps its numbers.
-- Home calls `reload()` in `updateHomeData()` (tab tapped again, app resumed); the card calls it after the list closes.
+**AttendanceViolation (one place for the status and the turn)**
+- `status` (G4): no `managerDecision` → `initial`, or `remarked` with `hasExcuse`; `false` → `approved`; `true` → `rejected`. No updated status (CL-20): an update is approved with `originalMinutes` set.
+- `ViolationDecision`: `approve`, `reject` only.
+- `canDecide` = team, server `canDecide` (`serverCanDecide`), **no `managerDecision`** (Q15, R4). `needsMyDecision` = `canDecide && hasExcuse`.
+- Own: can remark (`_canRemarkNow`) = `canRemark` and `managerDecision` null or rejected (`isRejected`, R16d). `canAddRemark` without `hasExcuse` (the empty form; `showsRemarkForm`, `submitRemark`), `canEditRemark` with it. `needsMyRemark` = `canAddRemark` and not rejected (Home count, red line, tab). `waitsForManager` = `canEditRemark` and not rejected (grey line, "Sent to your manager" banner).
+- `copyWith(clearDecision: true)` sets `managerDecision` back to null: the fake repository does it on a remark after a reject, as the server is assumed to (Q25).
+- `isClosed` = own: can't remark; team: can't decide. `hasMinutes` = `minutes > 0`.
+- `waitingMe` is kept but not used (Q17).
+
+**ViolationsSummaryCubit (Home card)** — `init({canSeeTeam})` once; `reload()` loads page 1 (50) of mine and (manager) the team's and counts `needsMyRemark` / `needsMyDecision`. **Fallback for Q17**: wrong when more wait than one page holds.
 
 **ViolationsCubit (list)** — each function is commented with when it is called
 
@@ -41,45 +55,31 @@ All paths are relative to `lib/src/`.
 |---|---|---|
 | `init({scope, canSeeTeam})` | screen opens | scope (mine without the permission), loads |
 | `setScope(scope)` | My violations / My team | new state (chip All, select mode off), loads |
-| `setFilter(status?)` | a chip | filters; drops picks the chip hides |
-| `reload()` | pull to refresh, Retry, back from a changed violation | loads; drops picks no longer decidable. A counter drops an old answer |
-| `startSelecting([id])` | "Select", long press | team scope only; the long-pressed one picked when decidable |
-| `toggle(id)` | card tap in select mode | only decidable ones |
-| `toggleAll()` | Select all / Clear all | the shown decidable cards |
-| `stopSelecting()` | Cancel, back | clears |
-| `decideSelected(decision, {note})` | confirm in the bulk sheet | approve or reject only (an update is refused, R28), calls `decideMany`, merges the answers into the list, notice with the count; on failure keeps the picks and reloads |
+| `setFilter(status?)` | a chip | filters the loaded pages at once, drops picks it hides, then reloads page 1 with `status` |
+| `reload()` | pull to refresh, Retry, back from the details, after a bulk save | page 1; drops picks no longer decidable. A counter drops an old answer |
+| `loadMore()` | the "load more" end shows, its Retry | next page; skips ids already loaded; `loadMoreFailed` on a failure |
+| `startSelecting([id])`, `toggle(id)`, `toggleAll()`, `stopSelecting()` | Select / long press, card tap, Select all, Cancel / back | as before, ids are ints |
+| `decideSelected(decision, {note})` | confirm in the bulk sheet | approve / reject only; one `decide` call; all saved → notice, select mode ends; some → `partial` (`noticeAbout` of `noticeTotal`), picks stay; none → `failed`; always `await reload()` |
 
-State getters: `visible`, `countOf`, `selectable`, `canSelect`, `isAllSelected`, `isSaving` (`saving` holds the decision being saved, so only its button spins).
+State: `page`, `totalCount`, `statusCounts`, `hasMore` (= `page × 20 < totalCount`), `isLoadingMore`, `loadMoreFailed`; `countOf(status)` = the server's count (All = their sum), or with no counts All = `totalCount` and the others null (no number). `visible` filters the loaded pages by the chip.
 
-**ViolationDetailsCubit (details):** `load(id)`, `startEditRemark()`, `addAttachment(name, path)`, `removeAttachment(path)`, `cancel()`, `submitRemark(text)` (empty refused; sends `draftAttachments`), `decide(decision, {note, minutesText})` (update minutes 0 – original). `hasChanged` makes the screen pop with `true`. `maxNoteLength = 500`. The typed minutes live in `ViolationDecisionWidget` (kept alive in the lazy list), which picks the buttons (R20).
+**ViolationDetailsCubit** — `load(violation)` (state has the violation at once, then `getDetails` → `details` or `failure`); `startEditRemark()` (draft = `details.attachments`), `addAttachment`, `removeAttachment`, `cancel`; `submitRemark(text)` sends `newFiles` (id 0) and `deletedIds` (sent ids no longer in the draft); `decide(decision, {note, minutesText})`: `minutesText` is null from Approve and Reject; Save update calls it with `approve` and the typed text, which (when it differs from the minutes) must be 0 to the minutes, else `minutesInvalid`. It sends one item with the new or the violation's minutes, saved only when `savedCount > 0` and `failed` is empty. Saved → notice, `hasChanged`, `isDone` (the screen pops). Failed → `failed` with `noticeMessage` = the failed line's or the server's `responseMessage` (not a Dio text), form stays, `hasChanged`. `showsTimeline` also needs `details.history` not empty.
 
-**Can decide or must decide (R18):** `canDecide` = an open team violation: the details decision, saving it, `selectable`, the long press and `decideMany`. `needsMyDecision` = remarked only: Home counts, the card's line, `whereWaiting`. Don't swap them, or every new team violation counts on Home.
+**FakeViolationsRepository (tests):** an approve with minutes that differ from the violation's sets `minutes` and `originalMinutes`; others keep the minutes.
 
-**Closed meanwhile (R16c):** `FakeViolationsRepository.sendRemark` fails unless the remark is needed or can be edited. After any failed save, `ViolationDetailsCubit._onSaveFailed` loads the violation again: closed → it shows, mode view, no draft files, `ViolationNotice.alreadyClosed`, `hasChanged`; else `failed` and the form stays. The same goes for a manager's failed decision, but the sample `decide` doesn't refuse a closed violation yet.
+**Left from CL-20:** `ViolationNotice.updated`, `vioUpdatedNotice`, `vioStatusUpdated` unused; `RemoteViolationStatusCounts.updated` is parsed but not used; some comments still name Update.
 
-**Timeline (R17a):** `ViolationDetailsState.showsTimeline` = not `showsRemarkForm` and not `showsDecision`.
+**Which tab opens (R7, R33):** unchanged; `ViolationsScope.whereWaiting` on the Home numbers, or for a notification on page 1 of both lists.
 
-**Which tab opens (R7, R33):** one rule, `ViolationsScope.whereWaiting(needsMyRemark, needsMyDecision)`. The Home card uses it on its numbers. A notification opens `ViolationsArgs.whereWaiting()` (scope null), so `init(scope: null)` sets `_picksScope` and `reload()` loads both lists and picks, until one load works. No args (More) is My violations. Push: `bottom_navigation_bar_screen.dart` (`_openViolations`: Home tab, the list, then `updateHomeData()`). List: `notifications_content_widget.dart`; Home reloads the card when the user comes back from it. `attendanceViolation` is not a request: both handlers catch it before the request details.
+**Remark files:** `AttachmentFile` from `GetAttendanceRemarkDetails` (`fileName`, `filePath`); id 0 = new on the device. A file with no path is left out.
 
-**Remark files:** `AttachmentFile` (the activity details entity) on `AttendanceViolation.attachments` and, while the form is open, `ViolationDetailsState.draftAttachments`. **id 0 = new, on the device, to upload; an id = already sent, kept.** `sendRemark` takes the whole final list (required, so a caller can't drop files by accident). `ActivityAttachment` has no id (activity edit loses its files, 001); here it is only used to draw `AttachmentsFieldWidget`, inside its own transparent `Material` (its button is an `Ink`). The card uses `ActivityDetailsAttachmentsWidget`. The screen is a `BaseState` for the loading while a file is copied, and picks with `showImgCameraBottomSheet`. Preview: `Routes.filePreview` (device path or URL). Sample files: t1 (two public test URLs).
+## 2. API
 
-**Notices:** both list and details use `notice` + `noticeCount` with `listenWhen`, shown as snack bars.
-
-## 2. API (proposed, TBD with backend)
-
-No endpoint exists. What the screens need:
-
-- **List** (`team: bool`): violations, newest first. Per violation: `id`, `isMine`, `employeeName` (team), `type`, `date`, `shiftName`, `shiftTime`, `expected`, `actual` (as text: "08:00", "1.2 km away"), `minutes`, `adjustedMinutes`, `status`, `remark`, `timeline[]`.
-- **Timeline step:** `status`, `by` (name), `isSystem`, `isMe`, `at`, `note`, `isEdited`.
-- **One violation** by id (details).
-- **Send remark** (must be **refused by the server, changing nothing, once any manager has decided**, R16c) (`id`, `remark`, the new files as `file` parts, the ids of the sent files to keep): first or edited (Q12). Violations also return `attachments[]` (`id`, `documentFileName`, `documentFilePath` as a URL); answers with the violation.
-- **Decide** (`id`, `decision`: approve / reject / update, `note`, `minutes` for update): answers with the violation.
-- **Decide many** (`ids[]`, `decision`: approve / reject, `note`): all or nothing (Q6); answers with the changed violations, or an error naming why.
-- Counts for the Home card can come from the lists, or from a small summary endpoint (Q7).
+See [api-contracts.md](api-contracts.md). All are `POST v2/Mobile/AttendanceHistory/{name}`, the usual envelope.
 
 ## 3. Constraints
 
 - Follow the app structure (screen → cubit → use case → repository → Retrofit service).
 - The screen listens to the cubit and handles navigation and sheets; content widgets only draw. The Home card is the exception asked for by the product owner: `HomeViolationsCardWidget` holds its own tap and reload; Home only calls `reload()`.
 - Every public cubit function gets a comment saying when it's called.
-- Run the full build_runner, never `--build-filter`.
+- Run the full build_runner, never `--build-filter`. The strings: `dart run intl_utils:generate`.
