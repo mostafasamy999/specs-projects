@@ -1,7 +1,7 @@
 # 006 Attendance violations — Current state: codebase, logic, tech (LOW-LEVEL)
 
-> **Doc v0.11 · 2026-12-15 · synced to changelog CL-21**
-> Code in `~/StudioProjects/talentlink`, branch `feature/shift-break-violation`, 2026-12-15 (**not committed**).
+> **Doc v0.12 · 2026-12-16 · synced to changelog CL-22**
+> Code in `~/StudioProjects/talentlink`, branch `feature/shift-break-violation`, 2026-12-16 (CL-22 committed at `97ee98fa`; CL-21 and earlier not committed).
 > Audience: an AI or dev working on this feature cold. Rules (R1–R33): [user-scenarios-rules.md](user-scenarios-rules.md). The API: [api-contracts.md](api-contracts.md); how it was connected: [api-integration-plan.md](api-integration-plan.md).
 
 All paths are relative to `lib/src/`. A `Q…` comment in the code marks a guess or a stand-in; search for it.
@@ -12,7 +12,7 @@ All paths are relative to `lib/src/`. A `Q…` comment in the code marks a guess
 |---|---|---|
 | API | `data/sources/remote/api_keys.dart`; `data/sources/remote/talent_link_hr/violations/`: `violations_api_service.dart` (Retrofit), `request/` (4), `model/` (4) | DTOs all nullable, `mapToDomain()` at the end of each model file. `GetViolationsRequest.toJson` drops nulls (`includeIfNull: false` needs Dart 3.8) |
 | Real repository | `data/repositories/violations/violations_repository_implementation.dart` | Registered (factory) in `di/repository_injector.dart`. Success = `success && statusCode == 200`, else `DataFailed(responseMessage)`. Drops overtime rows (Q18). Maps a decision to `count` / `newDuration` (Q16) |
-| Sample data | `data/repositories/violations/fake_violations_repository.dart` | **Tests only.** Same contract: pages, the proposed status filter and counts (Q22), partial `decide`, refuses a remark once decided, a `delay`. Own 1 – 5 (one per status), team 11 – 16 (11, 14, 15, 16 remarked; 15 no minutes; 12 initial; 13 approved). 11 has two files; 2, 3, 11, 13 a history step |
+| Sample data | `data/repositories/violations/fake_violations_repository.dart` | **Tests only.** Same contract: pages, the status filter and the counts (`all` = the whole scope), partial `decide`, refuses a remark once decided, a `delay`. Own 1 – 5 (one per status), team 11 – 16 (11, 14, 15, 16 remarked; 15 no minutes; 12 initial; 13 approved). 11 has two files; 2, 3, 11, 13 a history step |
 | Entities | `domain/entities/violations/`: `attendance_violation.dart` (`AttendanceViolation`, `ViolationStatus`, `ViolationDecision`), `violations_page.dart`, `violation_details.dart` (+ `ViolationHistoryStep`), `violation_decisions.dart` (`ViolationDecisionItem`, `ViolationDecisionsResult`, `ViolationDecisionFailure`) | Equatable. `id` is the API's `attendanceTypeId` (int) |
 | Repository + use cases | `domain/repositories/violations/violations_repository.dart`; `domain/usecase/violations/`: `get_violations_use_case.dart`, `get_violation_details_use_case.dart`, `send_violation_remark_use_case.dart`, `decide_violations_use_case.dart` (one and several) | |
 | Cubits | `presentation/blocs/violations/`: `violations_summary_cubit.dart` (Home card), `violations_cubit.dart` + `violations_state.dart` (list, pages, select mode), `violation_details_cubit.dart` + `violation_details_state.dart` | §1 |
@@ -33,13 +33,14 @@ All paths are relative to `lib/src/`. A `Q…` comment in the code marks a guess
 - Q18: overtime rows dropped in the real repository.
 - Q19 / Q20: the details, remark and decision bodies send the violation's `attendanceTypeId` (CL-19: an `attendanceId` is not found); the history may be empty (the timeline then hides).
 - Q21: no dates sent; no "already decided" error code.
-- Q22: `violationStatus` (request) and `statusCounts` (response) are proposed, not on the server.
+- Overtime is dropped but the server counts include it (Q27).
 - Q1: the notification `view` code in `request_reference_config.dart`.
 
 ## 1. How it works
 
 **AttendanceViolation (one place for the status and the turn)**
-- `status` (G4): no `managerDecision` → `initial`, or `remarked` with `hasExcuse`; `false` → `approved`; `true` → `rejected`. No updated status (CL-20): an update is approved with `originalMinutes` set.
+- `ViolationStatus { all, waiting, remarked, approved, rejected }`: `all` is the All chip only (CL-22). The enum names are the API's `status` values.
+- `status` = the server's `group` (field `group`, CL-22). With none (sample data, `copyWith`): no `managerDecision` → `waiting`, or `remarked` with `hasExcuse`; `false` → `approved`; `true` → `rejected`. `isRejected` = `status == rejected`. No updated status (CL-20): an update is approved with `originalMinutes` set.
 - `ViolationDecision`: `approve`, `reject` only.
 - `canDecide` = team, server `canDecide` (`serverCanDecide`), **no `managerDecision`** (Q15, R4). `needsMyDecision` = `canDecide && hasExcuse`.
 - Own: can remark (`_canRemarkNow`) = `canRemark` and `managerDecision` null or rejected (`isRejected`, R16d). `canAddRemark` without `hasExcuse` (the empty form; `showsRemarkForm`, `submitRemark`), `canEditRemark` with it. `needsMyRemark` = `canAddRemark` and not rejected (Home count, red line, tab). `waitsForManager` = `canEditRemark` and not rejected (grey line, "Sent to your manager" banner).
@@ -55,13 +56,13 @@ All paths are relative to `lib/src/`. A `Q…` comment in the code marks a guess
 |---|---|---|
 | `init({scope, canSeeTeam})` | screen opens | scope (mine without the permission), loads |
 | `setScope(scope)` | My violations / My team | new state (chip All, select mode off), loads |
-| `setFilter(status?)` | a chip | filters the loaded pages at once, drops picks it hides, then reloads page 1 with `status` |
+| `setFilter(status)` | a chip | drops picks the new chip hides, clears the cards and shows the loader (keeps the counts), then reloads page 1 with `status` (CL-22) |
 | `reload()` | pull to refresh, Retry, back from the details, after a bulk save | page 1; drops picks no longer decidable. A counter drops an old answer |
 | `loadMore()` | the "load more" end shows, its Retry | next page; skips ids already loaded; `loadMoreFailed` on a failure |
 | `startSelecting([id])`, `toggle(id)`, `toggleAll()`, `stopSelecting()` | Select / long press, card tap, Select all, Cancel / back | as before, ids are ints |
 | `decideSelected(decision, {note})` | confirm in the bulk sheet | approve / reject only; one `decide` call; all saved → notice, select mode ends; some → `partial` (`noticeAbout` of `noticeTotal`), picks stay; none → `failed`; always `await reload()` |
 
-State: `page`, `totalCount`, `statusCounts`, `hasMore` (= `page × 20 < totalCount`), `isLoadingMore`, `loadMoreFailed`; `countOf(status)` = the server's count (All = their sum), or with no counts All = `totalCount` and the others null (no number). `visible` filters the loaded pages by the chip.
+State: `filter` (non-null, starts at `all`), `page`, `statusCounts`, `isLoadingMore`, `loadMoreFailed`. No stored `totalCount` (CL-22): `totalCount` = `countOf(filter) ?? 0`; `hasMore` = `page × 20 < totalCount`; `countOf(status)` = `statusCounts?[status]` (null = no number). The cubit saves the server's counts (`_countsOf`), or with none `{filter: page.totalCount}`. `visible` still filters the loaded cards by the chip (general task 5).
 
 **ViolationDetailsCubit** — `load(violation)` (state has the violation at once, then `getDetails` → `details` or `failure`); `startEditRemark()` (draft = `details.attachments`), `addAttachment`, `removeAttachment`, `cancel`; `submitRemark(text)` sends `newFiles` (id 0) and `deletedIds` (sent ids no longer in the draft); `decide(decision, {note, minutesText})`: `minutesText` is null from Approve and Reject; Save update calls it with `approve` and the typed text, which (when it differs from the minutes) must be 0 to the minutes, else `minutesInvalid`. It sends one item with the new or the violation's minutes, saved only when `savedCount > 0` and `failed` is empty. Saved → notice, `hasChanged`, `isDone` (the screen pops). Failed → `failed` with `noticeMessage` = the failed line's or the server's `responseMessage` (not a Dio text), form stays, `hasChanged`. `showsTimeline` also needs `details.history` not empty.
 

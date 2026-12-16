@@ -1,15 +1,31 @@
 # 006 Attendance violations: Changelog
 
-## Latest status (2026-12-15)
+## Latest status (2026-12-16)
 
 | | |
 |---|---|
-| Spec version | **v0.11** |
-| Latest entry | **CL-21**: the employee can remark again after a reject |
-| App code | branch `feature/shift-break-violation`, **not committed**. The app uses the real API (`ViolationsRepositoryImplementation`, CL-13); the sample repository is for tests only. Guesses are marked in the code with their question (Q12, Q16 – Q22, Q2). The notification code is assumed (Q1) |
-| QA | 102 tests pass in the violation test files (`violations_cubits_test.dart`, `violation_details_screen_test.dart`, `violations_screen_test.dart`, `open_violations_test.dart`, `violations_mappers_test.dart`). `flutter analyze` clean on the changed files. **Nothing checked on a device, and the app was never run against the server** |
+| Spec version | **v0.12** |
+| Latest entry | **CL-22**: the new list API (status filter, server counts, `group` as the status) |
+| App code | branch `feature/shift-break-violation`. CL-22 **committed** (`f50d0d40` … `97ee98fa`); CL-21 and earlier were not committed before it. The app uses the real API (`ViolationsRepositoryImplementation`, CL-13); the sample repository is for tests only. Guesses are marked in the code with their question. The notification code is assumed (Q1) |
+| QA | 107 tests pass in the violation test files. `flutter analyze` clean on the changed files. The list API was seen on the test server (logs, 2026-12-16); **nothing else checked on a device** |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-22 · 2026-12-16 — v0.12 — New list API: status filter, server counts, `group`
+
+- **Change:**
+  - Backend's PDF "Mobile APIs: My Violations & Team Violations" (2026-12-16): both lists take `status` (`all` default, `waiting`, `remarked`, `approved`, `rejected`; else 400), have no date filter, return every line not locked yet (newest first), and return `allCount`, `waitingCount`, `remarkedCount`, `approvedCount`, `rejectedCount` (whatever `status` was asked) and a `group` per line. Team: the old `waiting` is now `remarked`; 403 `NotManager` with no team; only direct reports.
+  - The app sends `status` (the chip's name) instead of the proposed `violationStatus`. `ViolationStatus.initial` is renamed `waiting`, and `all` is added for the All chip: the filter is no longer nullable.
+  - The chip text "Initial" / "مبدئية" is now **"Pending" / "قيد الانتظار"** (key `vioStatusWaiting`).
+  - The chips show the server's counts (All = `allCount`). The state no longer stores `totalCount`: it is the selected chip's count. With no counts from the server only the selected chip has a number (`totalCount` of the page).
+  - A chip tap clears the cards and shows the loader until the new page comes; the counts stay.
+  - A line's status is the server's `group` (HR's decision over the manager's, overtime the right way). Without `group` the app works it out as before. `isRejected` follows the status.
+- **Reason:** backend changed the list API (Q22 done in another form); the user reviewed it on 2026-12-16.
+- **Affected area:** R2, R10, R11, R12, R15, R23, S1, S8; api-contracts (list section rewritten); Q3, Q17, Q21 (b, c), Q22, Q24 answered; new Q26 – Q29. Code: `GetViolationsRequest`, `ViolationsRepositoryImplementation.getViolations`, `RemoteViolationsPage` (flat counts), `RemoteViolationItem` (`group`), `AttendanceViolation` (`group`, `status`, `isRejected`), `ViolationStatus`, `ViolationsState` (`filter`, `countOf`, `totalCount` getter), `ViolationsCubit` (`setFilter`, `_countsOf`), the chips, `ViolationUi`, the ARB files, `FakeViolationsRepository`.
+- **Still to do:** [general-next-tasks.md](../general-next-tasks.md) §1 tasks 5 – 15 (drop the app's own status filter, Home numbers, overtime vs counts, 403, …).
+- **QA impact:** new mapper tests (flat counts from the real answer; `group` values, HR over the manager, approved overtime, the fallback); cubit tests changed for the loader on a chip tap and the counts. 107 tests pass. Seen on the test server in logs; not checked on a device.
 
 ---
 

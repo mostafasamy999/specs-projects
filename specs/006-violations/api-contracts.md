@@ -1,7 +1,7 @@
 # 006 Attendance violations — API contracts
 
-> **Doc v0.11 · 2026-12-14 · synced to changelog CL-16**
-> Source: backend's PDF "Mobile – Violations APIs", Postman "TalentLink HR" (V2 / Attendance History V2) with the examples saved on 2026-12-14 (server "Development Temp"). What the server does: [api-integration-plan.md](api-integration-plan.md) §0a.
+> **Doc v0.12 · 2026-12-16 · synced to changelog CL-22**
+> Source: backend's PDFs "Mobile – Violations APIs" and "Mobile APIs: My Violations & Team Violations" (2026-12-16), Postman "TalentLink HR" (V2 / Attendance History V2) with the examples saved on 2026-12-14 (server "Development Temp"). What the server does: [api-integration-plan.md](api-integration-plan.md) §0a.
 > App side: `lib/src/data/sources/remote/talent_link_hr/violations/` (Retrofit `ViolationsApiService`, requests, models with `mapToDomain`).
 
 All are `POST v2/Mobile/AttendanceHistory/{name}` with the usual envelope: `data` in; `success`, `statusCode`, `responseMessage`, `result` out. The app treats `success && statusCode == 200` as success, else shows `responseMessage`.
@@ -10,15 +10,32 @@ All are `POST v2/Mobile/AttendanceHistory/{name}` with the usual envelope: `data
 
 ## GetMyViolations / GetTeamViolations
 
+Source: backend PDF "Mobile APIs: My Violations & Team Violations" (2026-12-16), seen on the test server the same day (CL-22). Every line that is calculated and **not locked**, newest day first. No date filter.
+
 | `data` | Type | Notes |
 |---|---|---|
-| `pageNumber`, `pageSize` | int | App: 20 a page; Home: page 1 of 50 (Q17) |
-| `fromDate`, `toDate` | string? | Not sent (Q21b) |
-| `companyIds[]`, `employeeIds[]`, `attendanceTransactionTypeId` | Team only, optional | Not sent |
-| `status` | `"waiting"` \| `"all"`, team only | Not sent |
-| `violationStatus` | **Proposed** (Q22): `"initial"` \| `"remarked"` \| `"approved"` \| `"rejected"` \| `"updated"` | Sent when a chip other than All is on. The app no longer sends `"updated"` (CL-20) |
+| `status` | `"all"` (default) \| `"waiting"` \| `"remarked"` \| `"approved"` \| `"rejected"` | **Both APIs.** Any other value → 400. App: the chip's `ViolationStatus.name`, always sent (CL-22) |
+| `pageNumber`, `pageSize` | int | Default 1 / 50, max 200. App: 20 a page; Home: page 1 of 50 (Q17 fallback) |
+| `companyIds[]`, `employeeIds[]`, `attendanceTransactionTypeId` | Team only, optional; empty / null = all | Not sent |
+| ~~`fromDate`, `toDate`~~ | | Removed by backend (ignored if sent). Still in `GetViolationsRequest`, never set (general task 9) |
+| ~~`violationStatus`~~ | | Was proposed (Q22); removed from the app (CL-22) |
 
-`result`: `totalCount`, `waitingCount` (not used, Q17), **proposed** `statusCounts { initial, remarked, approved, rejected, updated }` (Q22; the app doesn't read `updated`, CL-20, Q24), `items[]`:
+**Breaking (Team):** the old `status: "waiting"` ("an excuse was sent and I didn't decide") is now `remarked`; `waiting` now means no excuse and no decision. The app never sent the old value (CL-22).
+
+Errors: **403 `NotManager`** on GetTeamViolations when the user has no team (not handled yet, general task 10).
+
+`result`:
+
+| Field | Meaning | App |
+|---|---|---|
+| `totalCount` | lines of the status asked (for paging) | `ViolationsPage.totalCount`; the state reads it only when the counts are missing (fallback, CL-22) |
+| `allCount` | every line (not locked) | the All chip |
+| `waitingCount`, `remarkedCount`, `approvedCount`, `rejectedCount` | each status; the four add up to `allCount` | each chip. Always with the other filters applied, **whatever `status` was asked** |
+| `items[]` | one page | below |
+
+Seen 2026-12-16 (Team, test server): `totalCount: 4` with `items: []` (Q29).
+
+`items[]`:
 
 | Field | App |
 |---|---|
@@ -26,16 +43,21 @@ All are `POST v2/Mobile/AttendanceHistory/{name}` with the usual envelope: `data
 | `attendanceId`, `employeeId`, `isMine` | as is |
 | `employeeName` | shown on team ones only |
 | `date`, `dayName` | info card |
-| `code` (`in`, `out`, `over time`, …) | icon (lower case, default icon for others) |
+| `code` (`in`, `out`, `missing check in`, `missing check out`, `Absent`, `break late`, `missing break end`, `over time`, `Advance`, `Public Holiday`) | icon (lower case, default icon for others) |
 | `kindName` | the type text |
-| `isOvertime` | `true` → dropped (Q18) |
-| `minutes`, `originalMinutes` | difference; `originalMinutes` set = the manager changed the minutes |
+| `isOvertime` | `true` → dropped (Q18); the counts still include them (general task 8) |
+| `minutes`, `originalMinutes` | difference; `originalMinutes` set = someone changed the minutes by hand |
 | `employeeRemark` | `remark` ("" = none) |
-| `attachmentsCount`, `hasExcuse` | `hasExcuse` = remarked |
-| `managerDecision` | `null` open; `false` approved; `true` rejected (G4, Q16, Q23) |
-| `managerRemark`, `hrDecision`, `hrRemark`, `counted`, `isLocked`, `isProcessed`, `waitingMe` | kept, not shown |
-| `status`, `statusText` | `statusText` is the pill text |
-| `canRemark`, `canDecide` | the buttons, and only while `managerDecision == null` (Q15, R4) |
+| `attachmentsCount`, `hasExcuse` | `hasExcuse` = an excuse or a file was sent |
+| `managerDecision`, `hrDecision` | `null` not decided; `true` counted (violation) / approved (overtime); `false` excuse accepted (violation) / refused (overtime). HR's applies when HR decided |
+| `group` | **the status** (CL-22): `waiting` \| `remarked` \| `approved` \| `rejected`. Missing or unknown → the app works it out from `managerDecision` / `hasExcuse` |
+| `status` | who decided: `Pending` \| `Manager` \| `HR`. Not read (general task 13) |
+| `statusText` | the pill text |
+| `counted` | what applies now (null = not decided). Kept, not shown |
+| `canRemark` | mine, not locked, not decided in my favour: Add excuse |
+| `canDecide` | my team's, not locked, not processed: Accept / Reject; the app also needs `managerDecision == null` (Q15, R4) |
+| `waitingMe` | my team's line with an excuse and no decision from me. Kept, not used (Q17) |
+| `managerRemark`, `hrRemark`, `isLocked` (always false here), `isProcessed` | kept, not shown |
 
 ## SaveManagerDecisions (one or several)
 

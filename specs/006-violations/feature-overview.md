@@ -1,6 +1,6 @@
 # 006 Attendance violations — Feature overview (HIGH-LEVEL)
 
-> **Doc v0.11 · 2026-12-15 · spec v0.11 · synced to changelog CL-21**
+> **Doc v0.12 · 2026-12-16 · spec v0.12 · synced to changelog CL-22**
 
 ## What it is
 
@@ -43,7 +43,7 @@ Design: `preview-talentlink/concestency_design/TalentLink Prototype.html` (Home 
 
 ## Status
 
-**Built on `feature/shift-break-violation` and connected to the real API (CL-11 – CL-21), not committed.** 102 tests pass. Some API values are guesses until backend answers (Q16 – Q22). **Not checked on a device, and not run against the server**. See [next-tasks-open-questions.md](next-tasks-open-questions.md).
+**Built on `feature/shift-break-violation` and connected to the real API (CL-11 – CL-22).** CL-22 (the new list API: `status` filter, server counts, `group` as the status) is committed at `97ee98fa`. 107 tests pass. Some API values are guesses until backend answers (Q16, Q26 – Q29). The list was seen against the test server (logs, 2026-12-16); **the rest is not checked on a device**. See [next-tasks-open-questions.md](next-tasks-open-questions.md).
 
 ## Where to look next
 

@@ -1,6 +1,6 @@
 # 006 Attendance violations — User scenarios and rules
 
-> **Doc v0.11 · 2026-12-14 · spec v0.11 · synced to changelog CL-21**
+> **Doc v0.12 · 2026-12-16 · spec v0.12 · synced to changelog CL-22**
 > What the feature must do. Where it is in the code: [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md).
 > Rules marked **(Assumed)** are not confirmed yet; each one points to a question in [next-tasks-open-questions.md](next-tasks-open-questions.md).
 
@@ -15,8 +15,8 @@
 #ViolationsScreen
 1- app bar ( back, "Attendance violations" )
 2- My violations / My team ( manager only )
-3- status chips ( All · 6, Initial · 1, Remarked · 4, Approved · 1, Rejected ); no Updated chip;
-     counts from the server ( Q22 ), until then All only
+3- status chips ( All · 6, Pending · 1, Remarked · 4, Approved · 1, Rejected · 0 ); no Updated chip;
+     counts from the server ( allCount, waitingCount, … ); a tap clears the cards and shows the loader
 4a- pages of 20: at the end of the list the next page loads ( spinner, or "Couldn't load
      more violations" · Retry )
 4- My team: "Select" link   |   in select mode: "2 selected" · Select all / Clear all · Cancel
@@ -47,7 +47,7 @@
 | # | Rule | Why |
 |---|---|---|
 | R1 | The server finds the violations and names their type (`kindName`, in the user's language); `code` picks the icon (`in`, `out`, `over time` seen; an unknown code gets a default icon). **Overtime rows (`isOvertime`) are hidden** until product says to show them **(Assumed, Q18)**. | Attendance policy. Changed in CL-15: the types come from the server. |
-| R2 | Statuses: **initial** (waiting for the employee's remark) → **remarked** (waiting for the manager) → **approved** or **rejected** (closed). There is no updated status: a manager's update is an **approved** one with new minutes (R20, CL-20). A manager can also close an **initial** one (R18). The app works them out from the server's fields: no `managerDecision` → initial, or remarked with `hasExcuse`; `managerDecision: false` → approved; `true` → rejected **(Assumed, Q16, Q23)**. The pill shows the server's `statusText` (it also tells the HR step); the app's status gives the colour and the chip. | CL-12. Update merged into approved: user, 2026-12-15 (CL-20). |
+| R2 | Statuses: **pending** (API `waiting`: no remark, no decision) → **remarked** (waiting for the manager) → **approved** or **rejected** (closed). There is no updated status: a manager's update is an **approved** one with new minutes (R20, CL-20). A manager can also close a **pending** one (R18). The status is the server's `group` (CL-22): it follows HR's decision when HR decided, else the manager's, and reads overtime the right way. With no `group` the app works it out: no `managerDecision` → pending, or remarked with `hasExcuse`; `false` → approved; `true` → rejected. The pill shows the server's `statusText`; the status gives the colour and the chip. Text: "Pending" / "قيد الانتظار" (was "Initial" / "مبدئية", CL-22). | CL-12. Update merged into approved: user, 2026-12-15 (CL-20). `group`: backend PDF 2026-12-16 (CL-22). |
 | R3 | A violation has **minutes** when the server sends `minutes` > 0; else none. After a manager's update the card reads "22 → 10 min" (`originalMinutes` → `minutes`). | CL-12: the minutes come from the server; no "Full shift". |
 | R4 | A closed violation can't change. **Once a manager decided, the app shows no decision, and after an approve no remark form** (after a reject see R16d), even though the server still sends `canDecide: true` ("waiting for HR"). | Product owner, 2026-12-14 (Q15): the server's `canDecide` after a decision is a backend issue; R4 stays. |
 
@@ -65,9 +65,9 @@
 | # | Rule | Why |
 |---|---|---|
 | R9 | #ViolationsScreen opens from the Home card (R7), from #MoreScreen ("Attendance violations", on My violations) and from a notification (R33). | |
-| R10 | **My team** shows only with the team attendance permission (`checkEssPermission(RequestTypeId.myTeamAttendance)`, id 6165, **to confirm, Q2**), on the list and the Home card. It holds the violations of everyone under them. **(Assumed, Q3)** | CL-15. |
-| R11 | Status chips: All and each status (initial, remarked, approved, rejected; no Updated chip, an updated one is approved), each with its count **from the server** (`statusCounts`, proposed to backend, Q22); until the server sends them only All has a number (`totalCount`). A chip loads the list again from page 1 in that status (`violationStatus`, proposed, Q22); until the server filters, the app also filters the loaded pages. The list comes in **pages of 20**; the next page loads at the end of the list. Changing **My violations / My team** puts the chip back to All (and ends select mode). | Product owner, 2026-12-14 (Q22): backend will add the counts and the filter. No Updated chip: user, 2026-12-15 (CL-20). |
-| R12 | Cards are newest first **(Assumed, Q21c)**. The line under a card says whose turn it is: mine and initial "Add your remark" (red), mine and remarked "Waiting for manager"; mine and rejected none (R16d); team and remarked "Needs your decision" (red), team and initial "Waiting for employee remark"; none when closed. The app works out the turn itself: the server's `waitingMe` was always false (Q17). | The user sees what to do. |
+| R10 | **My team** shows only with the team attendance permission (`checkEssPermission(RequestTypeId.myTeamAttendance)`, id 6165, **to confirm, Q2**), on the list and the Home card. It holds the violations of the employees **whose direct manager is the user** (backend PDF, Q3 answered, CL-22); a user with no team gets 403 `NotManager`. | CL-15. Q3: CL-22. |
+| R11 | Status chips: All, Pending, Remarked, Approved, Rejected (no Updated chip; an updated one is approved), each with its count **from the server**: All = `allCount`, the others `waitingCount`, `remarkedCount`, `approvedCount`, `rejectedCount`. The counts don't change with the chip. A chip loads the list again from page 1 in that status (`status` in the request): the old cards go, the loader shows, the chip numbers stay. If the server sends no counts, only the selected chip has a number (its `totalCount`). The list comes in **pages of 20**; the next page loads at the end of the list. Changing **My violations / My team** puts the chip back to All (and ends select mode). Today the app also filters the loaded cards by status (to be removed, general task 5). | Product owner, 2026-12-14 (Q22). Server filter and counts: backend PDF 2026-12-16 (CL-22). |
+| R12 | Cards are newest first **(Assumed, Q21c)**. The line under a card says whose turn it is: mine and pending "Add your remark" (red), mine and remarked "Waiting for manager"; mine and rejected none (R16d); team and remarked "Needs your decision" (red), team and pending "Waiting for employee remark"; none when closed. The app works out the turn itself: the server's `waitingMe` was always false (Q17). | The user sees what to do. |
 | R13 | A tap opens #ViolationDetailsScreen with the violation from the list (there is no API for one violation); the details load its files and history. **After a save the details go back to the list**, which reloads (the API returns no violation), and the snack bar shows there. After a failed save the list also reloads on the way back. | CL-14 / CL-15. |
 | R14 | Empty: "No attendance violations", or with a chip "No violations in this status". Error with Retry. Pull to refresh. | |
 
@@ -75,7 +75,7 @@
 
 | # | Rule | Why |
 |---|---|---|
-| R15 | On their own **initial** violation the employee writes a remark (**required**, up to 500 characters) and taps "Submit remark". It becomes **remarked**. | |
+| R15 | On their own **pending** violation the employee writes a remark (**required**, up to 500 characters) and taps "Submit remark". It becomes **remarked**. | |
 | R16 | While **remarked**, the employee can **Edit remark** ("Save remark") until the manager decides. The timeline replaces the remark and marks it "edited". | Product owner. |
 | R15a | The remark can have **files** (optional, several), as in add activity: camera, gallery or files; a tap opens the preview, the X removes one. The text is still required. The same file (same path) is not added twice. They are uploaded with the remark; if that fails they stay in the form. No limit on size, type or number yet **(Assumed, Q12)**. | User request, 2026-12-01 (CL-5). |
 | R16c | Once **any manager** approves or updates (an update is an approve, CL-20), the employee **can't change the remark or its files**, even from a form opened before. The server must refuse the save and the decision stays. The app shows **the server's message** (or "Couldn't save. Try again.") and keeps the form; going back reloads the list, which shows the decision. Once backend names the error for "already decided" (Q21a), the app will close the form and say "Closed by manager · no further action." | User request, 2026-12-01 (CL-8). Changed in CL-14: there is no API to load one violation again after a failure. Reject taken out: CL-21 (R16d). |
@@ -99,7 +99,7 @@
 | # | Rule | Why |
 |---|---|---|
 | R22 | On **My team**, "Select" above the cards, or a **long press** on an open card, starts select mode (the long-pressed card comes picked). | Product owner, 2026-11-29: multi-select. Accept or reject only since CL-4. |
-| R23 | Only **open** team violations (initial or remarked) can be picked. The closed ones are faded and their tap does nothing. In select mode a tap picks / unpicks instead of opening the details. | Same rule as R18. |
+| R23 | Only **open** team violations (pending or remarked) can be picked. The closed ones are faded and their tap does nothing. In select mode a tap picks / unpicks instead of opening the details. | Same rule as R18. |
 | R24 | The row above the cards shows "N selected" (or "Pick the violations to decide"), **Select all / Clear all** (the shown cards that can be picked) and **Cancel**. Back leaves select mode first. | |
 | R25 | A status chip that hides a picked card **drops it**, so the bar never acts on cards the manager can't see. A reload drops one that was decided meanwhile. | |
 | R26 | The bottom bar has **Reject · Approve**, off while nothing is picked. Each opens a sheet: "Approve 3 violations", an optional note, Cancel and the confirm button. | A bulk action asks once more. |
@@ -118,7 +118,7 @@
 
 ## 3. Scenarios
 
-**S1. Late check in.** Ahmed checks in at 08:18 for an 08:00 shift. On Home the card reads "1 need your remark". He taps it: My violations, "Late check-in · Initial · 18 min · Add your remark". He opens it, writes "Traffic" and taps Submit remark: "Remark sent to your manager".
+**S1. Late check in.** Ahmed checks in at 08:18 for an 08:00 shift. On Home the card reads "1 need your remark". He taps it: My violations, "Late check-in · Pending · 18 min · Add your remark". He opens it, writes "Traffic" and taps Submit remark: "Remark sent to your manager".
 
 **S1a. Remark with files.** Ahmed writes "Traffic", taps Add attachment, takes a photo and submits. The photo shows under his remark. Omar opens the violation, taps the photo to see it, then decides.
 
@@ -136,6 +136,6 @@
 
 **S7. Decided meanwhile.** Omar picks two violations; another manager rejects one of them first. Omar taps Approve: the server saves the other one: "1 of 2 violations saved. The others couldn't be saved."; after the reload the rejected one is closed and no longer picked.
 
-**S8. Before the remark.** Omar opens Sara's absence (initial): "Waiting for the employee to add a remark.", then the minutes, Reject and Approve. He can decide now or wait. If he approves, Sara can't add a remark any more. On Home it doesn't count as waiting for him.
+**S8. Before the remark.** Omar opens Sara's absence (pending): "Waiting for the employee to add a remark.", then the minutes, Reject and Approve. He can decide now or wait. If he approves, Sara can't add a remark any more. On Home it doesn't count as waiting for him.
 
 **S9. Remark again after a reject.** Omar rejects Ahmed's late check in. Ahmed opens it: his old remark shows with Edit remark, no "Closed" banner, and Home doesn't count it. He changes the remark and saves: "Remark updated". The server puts it back to remarked, and Omar sees "Needs your decision" again. Had Ahmed sent no remark before the reject, the empty "Submit remark" form shows instead.
