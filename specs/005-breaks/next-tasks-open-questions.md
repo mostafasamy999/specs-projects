@@ -1,6 +1,6 @@
 # 005 Breaks — Next tasks and open questions (HIGH-LEVEL)
 
-> **Doc v0.10 · 2026-12-13 · synced to changelog CL-13**
+> **Doc v0.12 · 2026-12-17 · synced to changelog CL-16**
 
 ## 1. Next tasks
 
@@ -11,7 +11,7 @@ Done: the UI (CL-1 – CL-9); the API, plan steps 1 – 7 (CL-10 – CL-12), the
 2. **Check it on a device** (dev build): the button states, Start / End against the server, the punch checks (inside / outside the geofence, wrong Wi-Fi, face match and no match, camera closed, permission refused), the reload at a break time (+2 s), the on-break countdown and the flip to late, back from the background, the toasts, Arabic. Also check in once, since its location helpers moved (CL-12).
 3. **Answer A1 – A8** of [api-integration-plan.md](api-integration-plan.md) §5 with backend, and Q4 (team permission).
 4. Left from the review: "Break already taken today · long-press for more" and the Start / End hints still talk about a long press; reload the break when the connection comes back.
-5. **Team break status API** (sample data now).
+5. **Team break status: late back.** It now uses GetMyTeamAttendance `onBreak` (CL-16); "Overrun" and "Break taken" need break times per member (Q14).
 6. **Maestro flows** for S1–S7 (needs a test account with a break rule).
 7. **A tap on the open Home tab** doesn't reload Home or the break (the nav listener only runs on a tab change). A fix was tried in CL-13 and taken out; decide whether it is wanted.
 8. **Overlapping and stale loads are not guarded** (taken out in CL-13 on request): two triggers together send two requests, and an answer asked before a Start / End that arrives after it can show the old state until the next load. Decide whether to bring a guard back.
@@ -31,7 +31,10 @@ Done: the UI (CL-1 – CL-9); the API, plan steps 1 – 7 (CL-10 – CL-12), the
 | Q8 | Can a flexible break run past its window's end (start at 17:55 with 15 min, window ends 18:00)? | Product | Assumed: yes (R7) | The due time is start + minutes. |
 | Q9 | Should the team list refresh by itself (every minute) while open? | Product | Assumed: no, pull to refresh | Overrun minutes go stale. |
 | Q10 | Which format are the timeline API's times? | Backend | **Answered (CL-11):** no timeline API; `checkInAt`, `breakStartedAt`, `checkOutAt` in UTC (ISO 8601) | R11b. |
-| Q11 | Is the timeline its own endpoint? | Backend | **Answered (CL-11):** it rides in `GetBreakPunchState`; past breaks' start / end are not sent | R11b. |
+| Q11 | Is the timeline its own endpoint? | Backend | **Answered (CL-11):** it rides in `GetBreakPunchState`; past breaks' start / end are not sent. **Changed (CL-15):** `GetBreakPunchState` now sends `timeline[]` | R11b. |
+| Q12 | Which `code` values does `timeline[]` send? Only `in` was seen. Are break start / end `brk_s` / `brk_e` (the punch codes)? Is the check out `out`? | Backend | Assumed: `in`, `out`, `brk_s`, `brk_e` (CL-15); others show the server's `name` | R11b: an unknown code still shows, but with the server's text and a grey dot. |
+| Q13 | Is the timeline's `name` in the request's language? Is `time` the company's local time (07:53Z → "10:53" looks like +3 h, may answer Q6 / A3)? On which steps is `minutes` set (the break's length on its end)? | Backend | Open (CL-15). The app shows its own text for the known codes and `at` in the phone's time | Arabic text, and the time shown. |
+| Q14 | Can GetMyTeamAttendance `members` send each person's break start and due time (`breakStartedAt`, `breakEndsAt`), or late-back minutes? | Backend | Open (CL-16). Now only `onBreak` | R19, R20, R21: no "Overrun" / "1 late", no "Break taken". |
 
 
 API questions A1 – A8 (what `breakOpen` means, `from` / `to` time zone, which break a punch applies to, …) are in [api-integration-plan.md](api-integration-plan.md) §5.

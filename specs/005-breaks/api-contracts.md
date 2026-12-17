@@ -1,6 +1,6 @@
 # 005 Breaks — API contracts
 
-> **2026-12-13 · synced to changelog CL-13.** From backend's message "Mobile – Break Start / End APIs" and the Postman collection "TalentLink HR" (V2 / Home V2). **Not checked against a real response yet** (plan §0). Keys only; the envelope is the usual `TalentLinkHrRequest` / `TalentLinkResponse`.
+> **2026-12-17 · synced to changelog CL-16.** From backend's message "Mobile – Break Start / End APIs" and the Postman collection "TalentLink HR" (V2 / Home V2). **Not checked against a real response yet** (plan §0). Keys only; the envelope is the usual `TalentLinkHrRequest` / `TalentLinkResponse`.
 
 ## GetBreakPunchState
 
@@ -16,7 +16,8 @@
 | `breakMinutes` / `breakMinutesLeft` | int | the current break; the real response sends the break's length in both even when not on break (30 / 30). The app uses `breakMinutesLeft` only on break with no `breakEndsAt` |
 | `breakStartedAt` / `breakEndsAt` | UTC | the break in progress; `breakEndsAt` = due time |
 | `requireFace` / `requireLocation` / `requireWifi` | bool | the punch checks |
-| `checkInAt` / `checkOutAt` | UTC | for today's timeline |
+| `checkInAt` / `checkOutAt` | UTC | today's timeline only when `timeline` is not sent |
+| `timeline[]` | list | **Today's timeline** (CL-15): `code`, `name`, `at` (UTC), `time` ("HH:mm", not read), `minutes` (int?). Seen 2026-12-16: `{ code: "in", name: "Check in", at: "2026-12-16T07:53:50.85Z", time: "10:53", minutes: null }`. App: `in` → Check In, `out` → Check Out, `brk_s` → Break started, `brk_e` → Break ended (**assumed**, Q12), any other → the server's `name`; `minutes` > 0 adds "· 15 min"; a step with no readable `at` is dropped; server order kept |
 | `breaks[]` | list | `name` (not read), `from`, `to` ("HH:mm", zone A3), `minutes`, `isFixed`, `maxTimes`, `taken`, `state` (`done` / `open` / `now` / `later` / `missed`) |
 
 ## InsertBreakPunch
@@ -26,6 +27,20 @@
 - `file`: the face photo, only when there is one
 
 Response: `punchTime`, `punchTypeSystemCode`, `remainingTime`, `message`, `employeeName`.
+
+## GetMyTeamAttendance (Team break status, CL-16)
+
+`POST v2/Mobile/MyTeamAttendanceHistory/GetMyTeamAttendance`, the same API as the Shifts screen (spec 004). `data` = `{ from, to }` (`yyyy-MM-dd`, both today; they narrow `lines` only). The app reads `members[]` only ("the team today"):
+
+| Field | Type | Use |
+|---|---|---|
+| `employeeId` | int | row id |
+| `name` | string | row name, initials |
+| `checkInAt` / `checkOutAt` | UTC | status (below) and "Checked in 09:05" under the name |
+| `onBreak` | bool | **On break** |
+| `attendedDays` | int | not read |
+
+Status: `onBreak` → On break; else `checkOutAt` → Checked out; else `checkInAt` → Working; else Not checked in. No break start / due time per member, so no "Overrun" (late back) and no "Break taken" from this API (Q14). `isManager` and `lines` are not read. No real response seen yet (004 B1).
 
 ## Seen in a real response (2026-12-13)
 

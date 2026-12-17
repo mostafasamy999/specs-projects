@@ -1,15 +1,34 @@
 # 005 Breaks: Changelog
 
-## Latest status (2026-12-13)
+## Latest status (2026-12-17)
 
 | | |
 |---|---|
-| Spec version | **v0.10** |
-| Latest entry | **CL-14**: flexible break start / end / taken in the details sheet |
-| App code | branch `feature/shift-break-violation`, CL-6 – CL-13 committed (last `8d06f83c`: the stub's demo breaks) except the on-break countdown and its string `breakEndIn` (not committed). The break use cases run on `BreaksStubRepository` (bound in `use_case_injector.dart`, TODO); the real repository is ready; team break status still sample data |
+| Spec version | **v0.12** |
+| Latest entry | **CL-16**: Team break status from GetMyTeamAttendance `onBreak` |
+| App code | branch `feature/shift-break-violation`. The app uses the real API: `BreaksRepositoryImplementation` is bound in `repository_injector.dart` (checked 2026-12-17); `BreaksStubRepository` is demo / tests. CL-15 committed (`5beb0584`) without the "See details" reload. CL-16 not committed |
 | QA | 97 break tests pass. Full suite last run (before the countdown): 1236 pass, 5 skipped, 37 fail (36 outside breaks, as in CL-12, + the stub test, since fixed). Not checked against a real response or on a device. No Maestro flows |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-16 · 2026-12-17 — v0.12 — Team break status from GetMyTeamAttendance
+
+- **Change:** "Team break status" (screen and the mini card / sheet row) no longer uses sample data. `BreaksRepositoryImplementation.getTeamBreaks()` calls GetMyTeamAttendance for today (the Shifts screen's API) and maps `members`: `onBreak` → On break; else `checkOutAt` → Checked out; else `checkInAt` → Working; else Not checked in. `TeamBreakMember` gets `checkInAt` / `checkOutAt`; `TeamBreakStatus` gets `checkedOut` and `notIn` (ranked after taken). The row shows "Checked in 09:05" under the name when no break times are known, nothing when not checked in. New string `breakTeamNotIn` ("Not checked in" / "لم يسجّل الحضور"); "Checked out" reuses `activityEventCheckedOut`.
+- **Reason:** user request, 2026-12-17, after reading the backend PDF "Mobile Attendance Remark APIs" (GetMyTeamAttendance `members[].onBreak`).
+- **Also:** the "See details" reload of CL-15 is gone (not in commit `5beb0584`, on the user's choice); its test check was removed and R4 says it does not reload.
+- **Affected area:** R4, R19, R20, api-contracts (new section), task 5, new Q14. Code: `breaks_repository_implementation.dart`, `break_today.dart`, `team_breaks_cubit.dart`, `team_break_row_widget.dart`, ARB files.
+- **QA impact:** new `team_breaks_mapping_test.dart` (3) and `team_break_row_test.dart` (3), pass. "Overrun" and "Break taken" can't show from the API, so "Team on break · 2 of 5" never adds "· 1 late" (Q14). Not committed; not checked against a real response or on a device.
+
+---
+
+## CL-15 · 2026-12-17 — v0.11 — Today's timeline from the server's `timeline`
+
+- **Change:** `GetBreakPunchState` now sends `timeline[]` (`code`, `name`, `at`, `time`, `minutes`; seen on the test server 2026-12-16). The details sheet's "Today's timeline" shows it, in the server's order, so past breaks' start and end show too. New `RemoteTimelineStep`; `BreakToday.timelineSteps` (null when the server sends none: then the app builds it from `checkInAt`, `breakStartedAt`, `checkOutAt` as before); `DayStep` gets `label` (the server's `name`), `minutes`, and the types `breakEnd` and `other`. Codes: `in`, `out`, `brk_s`, `brk_e` (assumed, Q12) show the app's own text; any other shows the server's `name` with a grey dot. `minutes` > 0 adds "· 15 min". A step with no readable `at` is dropped. New string `breakStepMinutes` ("{minutes} min" / "{minutes} د"). "See details" asked `GetBreakPunchState` again as the sheet opened; taken out before the commit (CL-16).
+- **Reason:** user request, 2026-12-16: backend added the timeline; the app built its own and lost finished breaks. Reload on "See details": user request, 2026-12-17, then taken out by the user.
+- **Affected area:** R11b, api-contracts (`timeline[]`), Q11, new Q12, Q13. Code: `remote_break_punch_state.dart`, `break_today.dart`, `day_step.dart`, `break_menu_timeline_widget.dart`, ARB files.
+- **QA impact:** 2 new mapping tests (the real step, break codes, minutes, an unknown code, a bad `at`; an empty server timeline stays empty) and 1 widget test (Break ended with minutes, an unknown step). Break tests: 87 pass, 2 fail as before this change (`breaks_stub_repository_test` "demo day…", `break_menu_sheet_test` "no timeline when nothing happened": they fail without it too, clock-dependent). Not committed; not checked on a device.
 
 ---
 

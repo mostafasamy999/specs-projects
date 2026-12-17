@@ -1,6 +1,6 @@
 # 005 Breaks — User scenarios and rules
 
-> **Doc v0.10 · 2026-12-13 · spec v0.10 · synced to changelog CL-13**
+> **Doc v0.12 · 2026-12-17 · spec v0.12 · synced to changelog CL-16**
 > What the feature must do. Where it is in the code: [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md).
 > Rules marked **(Assumed)** are not confirmed yet; each one points to a question in [next-tasks-open-questions.md](next-tasks-open-questions.md).
 
@@ -36,7 +36,7 @@ Break details sheet ( bottom sheet with a handle: tap it to switch height, drag 
             "Opens at 13:00" Not started ( or "Later" for a later one ) / "Start any time until 13:30" Open now /
             "Back by 13:30" On break / "Was due 13:30 · 12 min late" Late back / "Taken 13:05 – 13:28" Taken /
             "Break time ended at 13:30" Missed
-         "Today's timeline" ( R11b ): Check In 09:59 · Break started 13:05 (while on break) · Check Out 17:16, only what happened
+         "Today's timeline" ( R11b ): the server's timeline: Check In 09:59 · Break started 13:05 · Break ended 13:20 · 15 min · Check Out 17:16
          "Open team page ›" ( manager; no team list here, the team page has it )
 
 Toast ( dark card above the bar ): "Break started · 13:05 · back by 13:30", "Break ended · 13:28", "Break ended · 13:42 · 12 min late",
@@ -44,8 +44,9 @@ Toast ( dark card above the bar ): "Break started · 13:05 · back by 13:30", "B
 
 #TeamBreaksScreen ( manager )
 1- app bar ( back, "Team break status" )
-2- one card, a row per person: initials, name, "Since 13:05 · due 13:35" / "13:00 – 13:30" / "Break not started",
-   pill "Overrun +12 min" / "On break" / "Working" / "Break taken"
+2- one card, a row per person: initials, name, "Checked in 09:05" (nothing when not checked in),
+   pill "On break" / "Working" / "Not checked in" / "Checked out"
+   ( "Overrun +12 min", "Break taken" and "Since 13:05 · due 13:35" only when break times come, Q14 )
 ```
 
 ## 2. Rules
@@ -57,7 +58,7 @@ Toast ( dark card above the bar ): "Break started · 13:05 · back by 13:30", "B
 | R1 | The Break button is in the Check in / Check out bar on #HomeScreen, after Check out. It shows only when the server says the user has a break today (`hasBreak`); otherwise the bar is as before. | HR turns breaks on per employee. |
 | R2 | The break state (`GetBreakPunchState`, which also carries the timeline times) and the team load **once** when Home first shows, and again when the user taps the Home tab again, the app comes back from the background, a check in / check out succeeds on Home, and after every Start / End. | Same as the rest of Home; the timeline must show a new check in. |
 | R3 | A tap on the button opens the **mini card** (R11c); its "See details" opens the **details sheet** (R11) at full height. | Design `preview-talentlink/feature/break2.html` (user, 2026-12-09), which refines A6c of `break.html`. |
-| R4 | The button follows the clock **by reloading**: one timer asks the server again when the status can change: not available → the next break `from` today (a break not taken); available → the open break's `to`; on break → `breakEndsAt` or the break's `to`, whichever is first; late / hidden → no timer. + 2 s, at least 5 s. A failed load does nothing (no retry). Reloads otherwise only on Home first shown, the Home tab opened from another tab (not a tap on the open Home tab), resume on Home, and after Start / End (not after a check in / out, CL-13). The phone does no window maths. | The user must not see "Break" active after its time; the server is the source of truth (CL-11, CL-13). |
+| R4 | The button follows the clock **by reloading**: one timer asks the server again when the status can change: not available → the next break `from` today (a break not taken); available → the open break's `to`; on break → `breakEndsAt` or the break's `to`, whichever is first; late / hidden → no timer. + 2 s, at least 5 s. A failed load does nothing (no retry). Reloads otherwise only on Home first shown, the Home tab opened from another tab (not a tap on the open Home tab), resume on Home, and after Start / End (not after a check in / out, CL-13). Opening "See details" does not reload (CL-16). The phone does no window maths. | The user must not see "Break" active after its time; the server is the source of truth (CL-11, CL-13). |
 
 ### Allowances
 
@@ -78,7 +79,7 @@ Toast ( dark card above the bar ): "Break started · 13:05 · back by 13:30", "B
 | R11 | The **details sheet** has a handle and two heights. Half: the header, the one button with a grey line under it (the punch before a start, or why Start is off), Team break status and "Drag up…". Full (where "See details" opens it): plus the punch checks, **Today's breaks** (a card per break with its status, the current one in amber), Today's timeline, and for a manager "Open team page". The full sheet has **no team list**: "Open team page" shows it (CL-9). Tap the handle to switch; drag it up for full, down for half, down from half to close. | break2 design; replaces the three-row menu of CL-1 – CL-6. |
 | R11d | **Late back**: on break and past the due time. The button turns red "End · +N" (N = minutes late, worked out from the clock every second, so it is right after the app was in the background), the header pill "Late back" and icon red, End break red, the line "Started 13:05 · was due 13:30". | break2 design. |
 | R11a | Above the rows, a **header** shows one break (R10): its type and time, status, a line about it, and the punch checks (`requireLocation` / `requireWifi` / `requireFace`). With none (no breaks, or all missed) only the title and the punch show, so a missed break never reads "Not started" (Q7). A taken break's line is "Break taken" (the API sends no start / end per break). A break with no time set shows no times. | User request, 2026-12-01 (CL-2); CL-11. |
-| R11b | Under the rows, **Today's timeline** lists, each with its time (HH:mm): **Check In** (`checkInAt`), **Break started** (`breakStartedAt`, only while on break), **Check Out** (`checkOutAt`), in time order; only what happened. It comes with the break state, not from Home's check in / check out: the Break widget takes nothing from Home. Past breaks' start / end are not shown: the API doesn't send them. With no step the whole section is hidden. | CL-4, CL-8; from `GetBreakPunchState`, CL-11. |
+| R11b | Under the rows, **Today's timeline** lists the server's `timeline` (CL-15), in its order, each with its time (HH:mm, `at` in the phone's time): **Check In**, **Break started**, **Break ended** ("Break ended · 15 min" when the server sends `minutes`), **Check Out**; a step the app doesn't know shows the server's `name` (Q12). When the server sends no `timeline`, the app builds it: **Check In** (`checkInAt`), **Break started** (`breakStartedAt`, only while on break), **Check Out** (`checkOutAt`), in time order. Only what happened; "You haven't checked in yet today" when empty. It comes with the break state, not from Home's check in / check out. | CL-4, CL-8, CL-11. Server timeline: user, 2026-12-16 (CL-15). |
 | R12 | **Start break** works only when the server says so (`canStart`). | CL-11: the server decides. |
 | R13 | When Start / End is refused, the toast shows the server's `startMessage` / `endMessage`. Without one: "Break time opens at 15:00" before the next break, else "Not available now". After a punch, the toast shows the server's `message`; without one the app's own ("Break started · 13:05 · back by 13:35", "Break ended · 13:28"). A failed punch shows the server's error. | The user knows why nothing happened. |
 | R14 | **End break** works only after Start break, and **still works after the window or the due time**, so a late break can always end. | |
@@ -91,8 +92,8 @@ Toast ( dark card above the bar ): "Break started · 13:05 · back by 13:30", "B
 | # | Rule | Why |
 |---|---|---|
 | R18 | Only a manager (team permission, Q4) sees the Team break status row and screen. | |
-| R19 | The screen lists the team: **overrun** first (late back), then **on break**, then **working** (not started), then **taken**; the API order is kept inside each. | Who needs attention first. |
-| R20 | Each row: initials, name, the times ("Since 13:05 · due 13:35", or "13:00 – 13:30" when taken, or "Break not started"), and a pill: "Overrun +12 min" (red), "On break" (amber), "Working" (grey), "Break taken" (green). Read only. | |
+| R19 | The screen lists the team from GetMyTeamAttendance `members` (CL-16): **overrun** first (late back), then **on break**, **working**, **taken**, **not checked in**, **checked out**; the API order is kept inside each. Today the API gives only on break / working / not checked in / checked out (`onBreak`, `checkInAt`, `checkOutAt`). | Who needs attention first. |
+| R20 | Each row: initials, name, a line under it, and a pill: "On break" (amber), "Working" (grey), "Not checked in" (grey), "Checked out" (grey); with break times also "Overrun +12 min" (red), "Break taken" (green). The line: "Since 13:05 · due 13:35" / "13:00 – 13:30" when break times are known, else "Checked in 09:05"; nothing when not checked in. Read only. | |
 | R21 | The menu row reads "Team on break · 2 of 5", plus "· 1 overrun" when someone is late back. | |
 | R22 | Loading, error ("Couldn't load your team's breaks") with Retry, empty ("No one in your team works today"), pull to refresh. | App standard. |
 

@@ -1,6 +1,6 @@
 # 005 Breaks — Feature overview (HIGH-LEVEL)
 
-> **Doc v0.10 · 2026-12-13 · spec v0.10 · synced to changelog CL-13**
+> **Doc v0.12 · 2026-12-17 · spec v0.12 · synced to changelog CL-16**
 
 ## What it is
 
@@ -27,7 +27,7 @@ Design: `preview-talentlink/concestency_design/TalentLink Prototype.html` (break
 - English and Arabic, RTL
 
 **Not built yet (in scope)**
-- The team API: Team break status is sample data
+- Late back in Team break status: the team API (GetMyTeamAttendance) sends `onBreak` only, no break times (Q14)
 - The team permission (`canSeeTeam: true` hard-coded, Q4)
 
 **Out of scope (for now)**
@@ -38,7 +38,7 @@ Design: `preview-talentlink/concestency_design/TalentLink Prototype.html` (break
 
 ## Status
 
-**Built on `feature/shift-break-violation` (committed up to `8d06f83c`; the on-break countdown not committed).** The real API (`GetBreakPunchState`, `InsertBreakPunch`) is wired, but **the app currently runs on the demo stub** (`BreaksStubRepository`, bound in `use_case_injector.dart`, TODO) so it can be tested without the backend. The server decides Start / End and each break's state; the app turns that into one status (hidden, late, on break, available, not available) and asks again only when that status can change. Start / End run the location, Wi-Fi and face checks the server asks for, reusing check in's. Team break status is still sample data. 97 break tests pass. **Not checked against a real server response or on a device** (plan §0). API: [api-contracts.md](api-contracts.md). See [next-tasks-open-questions.md](next-tasks-open-questions.md).
+**Built on `feature/shift-break-violation` (committed up to `8d06f83c`; the on-break countdown not committed).** The real API (`GetBreakPunchState`, `InsertBreakPunch`) is wired, but **the app currently runs on the demo stub** (`BreaksStubRepository`, bound in `use_case_injector.dart`, TODO) so it can be tested without the backend. The server decides Start / End and each break's state; the app turns that into one status (hidden, late, on break, available, not available) and asks again only when that status can change. Start / End run the location, Wi-Fi and face checks the server asks for, reusing check in's. Team break status uses GetMyTeamAttendance `onBreak` (CL-16). 97 break tests pass. **Not checked against a real server response or on a device** (plan §0). API: [api-contracts.md](api-contracts.md). See [next-tasks-open-questions.md](next-tasks-open-questions.md).
 
 ## Where to look next
 
