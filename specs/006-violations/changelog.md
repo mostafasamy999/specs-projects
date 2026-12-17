@@ -1,15 +1,30 @@
 # 006 Attendance violations: Changelog
 
-## Latest status (2026-12-16)
+## Latest status (2026-12-17)
 
 | | |
 |---|---|
 | Spec version | **v0.12** |
-| Latest entry | **CL-22**: the new list API (status filter, server counts, `group` as the status) |
-| App code | branch `feature/shift-break-violation`. CL-22 **committed** (`f50d0d40` … `97ee98fa`); CL-21 and earlier were not committed before it. The app uses the real API (`ViolationsRepositoryImplementation`, CL-13); the sample repository is for tests only. Guesses are marked in the code with their question. The notification code is assumed (Q1) |
+| Latest entry | **CL-23**: only the server filters by status; flat counts in `ViolationsPage` |
+| App code | branch `feature/shift-break-violation`. CL-23 **not committed**. CL-22 **committed** (`f50d0d40` … `97ee98fa`); CL-21 and earlier were not committed before it. The app uses the real API (`ViolationsRepositoryImplementation`, CL-13); the sample repository is for tests only. Guesses are marked in the code with their question. The notification code is assumed (Q1) |
 | QA | 107 tests pass in the violation test files. `flutter analyze` clean on the changed files. The list API was seen on the test server (logs, 2026-12-16); **nothing else checked on a device** |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-23 · 2026-12-17 — v0.12 — Only the server filters by status
+
+- **Change:**
+  - The app no longer filters the loaded cards by status: `ViolationsState.visible` is removed and the list shows `items` as the server sends them. `selectable` (select mode) uses `items` too.
+  - `setFilter` still drops picks the new chip hides (R25), by the loaded cards' status (the server's `group`), because the bulk bar stays on while the new page loads.
+  - `ViolationsPage` holds flat counts: `allCount`, `waitingCount`, `remarkedCount`, `approvedCount`, `rejectedCount`. The `statusCounts` map and `totalCount` are removed from it. The server's `totalCount` is still parsed (`RemoteViolationsPage`) but not used.
+  - `ViolationsCubit._countsOf` builds the chip numbers from those five counts. Paging goes by the selected chip's count (`hasMore` = `page × 20 < countOf(filter)`), which the server says equals `totalCount` for the status asked.
+  - The fallback for a server with no counts is gone: missing counts are 0, so the chips show "0", not no number.
+- **Reason:** user, 2026-12-17: the status filter is only on the API (general task 5 of CL-22).
+- **Affected area:** R11; current-state §1 (`setFilter`, state); api-contracts (`totalCount`); next task 7. Code: `ViolationsPage`, `RemoteViolationsPage.mapToDomain`, `ViolationsRepositoryImplementation.getViolations`, `ViolationsState` (`visible` removed, `selectable`), `ViolationsCubit` (`setFilter`, `_countsOf`), `ViolationsContentWidget`, `FakeViolationsRepository`.
+- **Risk:** if the server's chip count for a status ever differs from that list's real size, "load more" stops too early or shows too long. Overtime rows are still dropped by the app but counted by the server (Q27).
+- **QA impact:** mapper tests read the flat counts (`missing counts are 0` replaces the no-counts test); cubit tests use `items`; new "paging goes by the selected chip count"; the test fakes send `allCount`. 107 tests pass; `flutter analyze` clean on the changed files. Not checked on a device.
 
 ---
 

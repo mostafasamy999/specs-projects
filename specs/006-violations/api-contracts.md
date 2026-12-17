@@ -1,6 +1,6 @@
 # 006 Attendance violations — API contracts
 
-> **Doc v0.12 · 2026-12-16 · synced to changelog CL-22**
+> **Doc v0.12 · 2026-12-17 · synced to changelog CL-23**
 > Source: backend's PDFs "Mobile – Violations APIs" and "Mobile APIs: My Violations & Team Violations" (2026-12-16), Postman "TalentLink HR" (V2 / Attendance History V2) with the examples saved on 2026-12-14 (server "Development Temp"). What the server does: [api-integration-plan.md](api-integration-plan.md) §0a.
 > App side: `lib/src/data/sources/remote/talent_link_hr/violations/` (Retrofit `ViolationsApiService`, requests, models with `mapToDomain`).
 
@@ -28,9 +28,9 @@ Errors: **403 `NotManager`** on GetTeamViolations when the user has no team (not
 
 | Field | Meaning | App |
 |---|---|---|
-| `totalCount` | lines of the status asked (for paging) | `ViolationsPage.totalCount`; the state reads it only when the counts are missing (fallback, CL-22) |
-| `allCount` | every line (not locked) | the All chip |
-| `waitingCount`, `remarkedCount`, `approvedCount`, `rejectedCount` | each status; the four add up to `allCount` | each chip. Always with the other filters applied, **whatever `status` was asked** |
+| `totalCount` | lines of the status asked (for paging) | Parsed, **not used** (CL-23): paging goes by the selected chip's count, the same number |
+| `allCount` | every line (not locked) | `ViolationsPage.allCount`, the All chip |
+| `waitingCount`, `remarkedCount`, `approvedCount`, `rejectedCount` | each status; the four add up to `allCount` | `ViolationsPage` fields, each chip; missing = 0. Always with the other filters applied, **whatever `status` was asked** |
 | `items[]` | one page | below |
 
 Seen 2026-12-16 (Team, test server): `totalCount: 4` with `items: []` (Q29).

@@ -1,6 +1,6 @@
 # 006 Attendance violations — Next tasks and open questions (HIGH-LEVEL)
 
-> **Doc v0.12 · 2026-12-16 · synced to changelog CL-22**
+> **Doc v0.12 · 2026-12-17 · synced to changelog CL-23**
 
 ## 1. Next tasks
 
@@ -13,7 +13,7 @@ Done (CL-1): Home card, list, details, remark, single and bulk decisions, agains
 4. **Answer the open questions**, at least Q1, Q2, Q6.
 5. **Connect the real API**: **done in code** (CL-11 – CL-22; CL-22 committed at `97ee98fa`), plan steps 1 – 7 except the device check (7.3). Still to do: run it against the server with an employee and a manager account (S1 – S8, a remark with a camera photo and a PDF, an edit that removes a file, a bulk save where one fails, paging, Arabic), and send backend the ask for Q15 (Q22 is closed).
 6. **Maestro flows** for S1–S8.
-7. **Finish the list API update (CL-22):** tasks 5 – 15 of [general-next-tasks.md](../general-next-tasks.md) §1: drop the app's own status filter (`visible`), Home numbers from `waitingCount` / `remarkedCount` (Q26), overtime and the counts (Q27), remove `fromDate` / `toDate`, handle 403 `NotManager`, recheck the Q15 – Q17 workarounds, map the item `status`, run it on the test server. Send Q26 – Q29 to backend.
+7. **Finish the list API update (CL-22):** tasks 5 – 15 of [general-next-tasks.md](../general-next-tasks.md) §1: ~~drop the app's own status filter (`visible`)~~ done (CL-23), Home numbers from `waitingCount` / `remarkedCount` (Q26), overtime and the counts (Q27), remove `fromDate` / `toDate`, handle 403 `NotManager`, recheck the Q15 – Q17 workarounds, map the item `status`, run it on the test server. Send Q26 – Q29 to backend.
 8. **Clean up after CL-20:** remove the unused `ViolationNotice.updated`, `vioUpdatedNotice` and `vioStatusUpdated`, fix the comments that still name Update, run `dart format` on the repository.
 
 ## 2. Open questions
@@ -46,6 +46,6 @@ Done (CL-1): Home card, list, details, remark, single and bulk decisions, agains
 | Q24 | Does the server still count updated violations under `statusCounts.updated`? The app drops that count, and All is the sum of the counts, so All would be too low. Fold them into `approved`, or remove `updated`? | Backend | **Closed** (CL-22): no `updated` any more, four groups only; All is `allCount` from the server | The All chip's number (R11). |
 | Q25 | After a Reject, does the server keep `canRemark: true` for the employee, and after the new remark does it set `managerDecision` back to null (remarked) so the manager can decide again? What happens to the HR step? | Backend | Open. Assumed yes (CL-21, user) | R16d. If `canRemark` is false the app shows no form; if `managerDecision` stays `true` the manager can't decide again in the app. |
 | Q26 | Is `waitingCount` of GetMyViolations the same as "needs my remark" (`canRemark` and no excuse)? A line decided against me with no excuse: `waiting` or `rejected`? | Backend | Open (CL-22) | The Home card number (general task 7). |
-| Q27 | Can the lists leave out overtime (a filter), or send overtime with its own count? | Backend + Product | Open (CL-22). The app drops overtime rows but the counts include them | Chip numbers and `totalCount` are higher than the cards (Q18). |
+| Q27 | Can the lists leave out overtime (a filter), or send overtime with its own count? | Backend + Product | Open (CL-22). The app drops overtime rows but the counts include them | Chip numbers are higher than the cards, and paging goes by them (Q18, CL-23). |
 | Q28 | `group` for overtime: `approved` = overtime approved, `rejected` = refused? | Backend | Assumed yes (PDF) | Chip colours for overtime. |
 | Q29 | GetTeamViolations answered `totalCount: 4` with `items: []` (test server, 2026-12-16). Was it page 1? If yes, why no items? | Backend | Open (CL-22) | An empty list with a chip number. |
