@@ -1,15 +1,42 @@
 # 004 Shifts: Changelog
 
-## Latest status (2026-12-14)
+## Latest status (2026-12-22)
 
 | | |
 |---|---|
-| Spec version | **v0.10** |
-| Latest entry | **CL-19**: moving the calendar selects the new page's first day |
-| App code | branch `feature/shift-break-violation`. CL-18 committed (`cd46be8b`), with `ShiftsRepositoryImplementation` registered in DI. CL-19 not committed. Home calendar event not built |
-| QA | 56 tests pass (21 repository mapping, 20 cubit and calendar, 6 entity, 9 screen). Never checked against a real response (B1, B5). Nothing checked on a device. No Maestro flows |
+| Spec version | **v0.11** |
+| Latest entry | **CL-21**: one schedule call for the calendar and the groups; the filter uses GetShifts and the companies list |
+| App code | branch `feature/shift-break-violation`. CL-18 committed (`cd46be8b`), with `ShiftsRepositoryImplementation` registered in DI. CL-19 committed (`17b51532`). CL-20 and CL-21: check git. Home calendar event not built |
+| QA | All shifts tests pass. The mapping is checked against a real answer (2026-12-22), but no leave day. Nothing checked on a device. No Maestro flows |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-21 · 2026-12-22 — v0.11 — One schedule call, and the filter by shift and company
+
+- **Change:**
+  - GetMyShiftSchedule now returns the user and their team together: one call per page gives the calendar and the roster of each of its days. Picking a day or shifts calls nothing.
+  - The filter has the shifts of **GetShifts** (new) in place of Morning / Evening / Night, and the companies of **GetCompaniesAndEmployeesList** in place of the team's branches. Empty or failed: the current company, locked.
+  - GetMyTeamAttendance is no longer called, so **Missing / Late are not shown** (B7).
+- **Reason:** user request, 2026-12-22.
+- **Affected area:** R4, R5, R14, R15, R20, R23a – R23e, R24, R26, R27, R29. New B6, B7. Code: `shift_schedule.dart` (new), the shifts repository, use cases, cubit, state, filter sheet and screen. `canSeeTeam` and `teamShiftsStatus` removed.
+- **QA impact:** the shifts tests are rewritten for the new calls. Not checked on a device.
+- **Decisions:**
+  - `companyIds` and `shiftIds` are not sent: they would drop days from the user's own calendar. The app narrows by company and shift itself, with the same result.
+  - The grouping moved from the repository to the entity, and its result is in the cubit's state.
+
+---
+
+## CL-20 · 2026-12-20 — v0.10 — The unused screen arguments are removed
+
+- **Change:** `ShiftsArgs` and `ShiftsScreen.args` are removed. The screen always opens on today. No change for the user: nothing in the app passed them.
+- **Reason:** user request, 2026-12-20.
+- **Affected area:** code only, no rule changes. `shifts_args.dart` (deleted), `shifts_screen.dart`, `routes_manager.dart`, comments in `shifts_cubit.dart` and `shifts_state.dart`.
+- **QA impact:** the screen tests fix their day with a test cubit instead of the arguments. 56 pass. Not checked on a device.
+- **Decisions:**
+  - R2 (opening from a Home calendar shift event) stays in the spec, not built (Q2). It will need an argument for the day again.
+  - `ShiftsCubit.init` keeps `focusDate`: the tests use it to start on a fixed day.
 
 ---
 

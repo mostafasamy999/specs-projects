@@ -12,7 +12,7 @@ A masked copy of `PrintLogsFile.txt` is uploaded to the backend (`SaveErrorLog`)
 |---|---|---|---|
 | The user sends a report from the report issue screen | `[Manual_Uploaded_when_reporting_issue]` | Yes, after a successful send | Yes |
 | A password or biometric login ends, success or failure | `[Auto_Uploaded_when_login]` | No | Yes, behind the login loader |
-| An error dialog is shown (error keyword in Arabic or English, or a failure result dialog) | `[Auto_Uploaded_when_error_dialog]` | No | No, runs in the background |
+| Every 2nd error dialog shown (error keyword in Arabic or English, or a failure result dialog) | `[Auto_Uploaded_when_error_dialog_2_times]` | No | No, runs in the background |
 
 ## Why
 

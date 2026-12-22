@@ -1,6 +1,7 @@
 # 004 Shifts — User scenarios and rules
 
-> **Doc v0.10 · 2026-12-14 · spec v0.10 · synced to changelog CL-19**
+> **Doc v0.11 · 2026-12-22 · spec v0.11 · synced to changelog CL-21**
+> **"Branch" is now "company"** (CL-21): the API's `branchId` is a company id. The scenarios below that say "branch" mean the company, and those with "missing" / "late" wait for B7.
 > **v0.9 follows the shifts API** ([api-contracts.md](api-contracts.md)): where the API can't support a rule, the rule changed (product owner, 2026-12-14).
 > What the feature must do. Where it goes in the code: [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md).
 > Rules marked **(Assumed)** are not confirmed yet; each one points to a question in [next-tasks-open-questions.md](next-tasks-open-questions.md).
@@ -36,8 +37,8 @@
 | R1 | #ShiftsScreen opens from #MoreScreen → work overview, a row "Shifts" after "upcoming calendar". | Next to the other work overviews. |
 | R2 | #ShiftsScreen also opens when the user taps a **shift event** in the #HomeScreen calendar, with that day selected (its week in the week view). **Not built** (Q2). | The user tapped their own shift for that day. |
 | R3 | Every user sees their own calendar and their own row in the roster. **(Assumed, Q1)** | Every employee has shifts. |
-| R4 | The rest of the team is in the roster only for a **manager**: someone with direct reports. There is no permission id: the API returns no team for anyone else, so the roster has only their own row (R23e). `canSeeTeam: true` stays. | Managers only. Backend, 2026-12-14 (Q9). |
-| R5 | The team is the manager's **direct reports only** (not their reports' teams) **in the selected branch** (R23a). | The API returns direct reports only; product owner, 2026-12-14: final. |
+| R4 | The rest of the team is in the roster when GetMyShiftSchedule returns them, with the user, in one answer. The app has no permission check. | Backend decides who the user can see. CL-21. |
+| R5 | The roster is the people the API returns **in the selected company** (R23a). | CL-21. |
 
 ### Calendar
 
@@ -51,47 +52,47 @@
 | R11 | Each cell takes the colour of the user's **own** shift that day, from the shift's **category**: **morning** (gold), **evening** (red), **night** (grey). A shift with no category takes it from its start time: morning from 05:00, evening from 12:00, night from 19:00. **Leave** (approved full day) is green, a **day off** is dashed (a weekly day off, rest day, accumulated rest, official holiday off, or standby **(Assumed, B4)**), a day with **no shift assigned** is grey. One shift a day (R18): no dots. | Design "Shift Module". "Not assigned" got its own colour (CL-14). The API sends the category (CL-18). |
 | R12 | Today has a red bar under its number. The selected day has a red outline. In the month view the days of the month before and after are faded and can't be tapped. | Design. |
 | R13 | The calendar is the user's own shifts only. **The filter does not change it.** | CL-14 decision. |
-| R14 | Each time the page changes (first shown, arrows, swipe, Week / Month) the days of that page are loaded. | Only what is on screen. |
+| R14 | Each time the page changes (first shown, arrows, swipe, Week / Month) the days of that page are loaded, for the user **and** the team. | One call gives the calendar and every roster of the page (CL-21). |
 
 ### Selected day and roster
 
 | # | Rule | Why |
 |---|---|---|
-| R15 | Tapping a day selects it and loads its roster. The title above the roster reads "Today · Sun, 29 Nov" for today, else "Mon, 30 Nov". | |
+| R15 | Tapping a day selects it and shows its roster **at once, with no call**. The title above the roster reads "Today · Sun, 29 Nov" for today, else "Mon, 30 Nov". | User request, 2026-12-22 (CL-21). |
 | R16 | The roster is grouped **by shift** (morning, evening, night), then **"On leave"** (approved full-day leave). Only groups with people show. | Design. |
 | R17 | A shift card's header stays at the top while its people scroll under it: colour, shift name, start – end, and "6 people · 1 missing · 1 late" (missing and late only when > 0). | Design. |
 | R18 | Everyone has **at most one shift a day**, so a person is in one group only. A split shift is one shift: it reads from its first start to its last end. People with **no shift** that day, or a **day off**, are **not listed** (no "Day off" group). | Backend, 2026-12-14: never two shifts in a day. |
 | R19 | Inside a group: **the user first**, then **missing**, then **late**, then everyone else; the API order is kept inside each of those. | Product owner. |
-| R20 | A row: initials avatar, name, then a pill. **Today only:** **Missing** (red) when the shift started with no check in, **Late 18m** (amber) when the check in is after the start (no grace period, **(Assumed, B3)**; the phone's time is taken as company time, **(Assumed, B2)**). Other days, someone checked in on time or not started yet, and someone the API has no attendance for, have no pill. In the On leave group: the leave type's name as saved ("Annual leave", green), no dates. Under the name: **position** · branch of that day. | Design. The API has attendance for today only and no leave dates (CL-18). |
+| R20 | **Missing and Late are not shown for now (B7):** GetMyShiftSchedule has no check in, and GetMyTeamAttendance is no longer called (user request, 2026-12-22). When there is one: a row is an initials avatar, name, then a pill. **Today only:** **Missing** (red) when the shift started with no check in, **Late 18m** (amber) when the check in is after the start (no grace period, **(Assumed, B3)**; the phone's time is taken as company time, **(Assumed, B2)**). Other days, someone checked in on time or not started yet, and someone the API has no attendance for, have no pill. In the On leave group: the leave type's name as saved ("Annual leave", green), no dates. Under the name: **position** · branch of that day. | Design. The API has attendance for today only and no leave dates (CL-18). |
 | R21 | The user's own row is tinted, its avatar has a red ring, and its name has a "You" tag. | Design. |
 | R22 | Rows are read only, no tap action. **(Assumed, Q6)** | Activities and requests were removed (CL-15). |
 | R23 | A day with **no shift assigned to the user** shows a "Not assigned yet" banner in place of the roster, for a manager too. A day off has a shift and is not "not assigned". | Must not look like a day off. The API has no "week not assigned" value (CL-18). |
 
-### Branch (manager only)
+### Company
 
 | # | Rule | Why |
 |---|---|---|
-| R23a | **Exactly one branch is always selected**. It is **in the filter sheet, not on the screen** (CL-17). The branches are those the manager's direct reports work in **this month**, plus the manager's **own** branch. It starts on the manager's own branch, else the first one. The roster loads only once there is a branch, and there is no roster of all the branches. If the branches can't load, the roster shows the error, and Retry loads both. | User request, 2026-12-01 (CL-16). The API has no branch list: the branches come from the team's days (CL-18). Kept by the product owner, 2026-12-14. |
-| R23b | The manager can **change** it in "Filter shifts": the branch field opens "Select branch", one choice, and it changes on **Apply filters**, with the shift types. Closing the picker, or Select with the branch unticked, keeps the current one. With only one branch the field is locked. | User request, 2026-12-01 (CL-17). |
-| R23c | Changing it keeps the day. It stays when the day or the week changes, and on pull to refresh. **Reset and Clear filters go back to the first branch** (R23a), never to none. The next time the screen opens, it starts as in R23a. | A Reset that skips a field of its sheet looks broken. |
-| R23d | A person is in the roster of the branch **of their shift that day**; someone on leave, of their usual branch. **The same goes for the manager**: not in the roster of another branch (the calendar still shows their shifts). **(Assumed, Q15)** | A row must not be under another branch. |
-| R23e | Someone with **no direct reports**, or whose team has no branch this month, sees only themselves and no field. | Never the whole team. Backend, 2026-12-14 (Q16). |
+| R23a | **Exactly one company is always selected**, in the filter sheet, not on the screen. The list is GetCompaniesAndEmployeesList, plus the **current company** (saved on the phone) when it is missing. It starts on the current company. An **empty or failed** list leaves only the current company. The roster waits for the list; the calendar doesn't. | User request, 2026-12-22 (CL-21). |
+| R23b | The user can **change** it in "Filter shifts", one choice, applied on **Apply filters**. Picking one loads the shifts (R24) again. Closing the picker, or Select with it unticked, keeps the current one. With only one company the field is **locked**. After a failure, pull to refresh tries the list again. | User request, 2026-12-22 (CL-21). |
+| R23c | Changing it keeps the day. It stays when the day or the page changes, and on pull to refresh. **Reset and Clear filters go back to the current company**, never to none. | A Reset that skips a field of its sheet looks broken. |
+| R23d | A person is in the roster of the company **of their shift that day**; someone on leave, of their own company. **The same goes for the user**, whose calendar still shows all their shifts. **(Assumed, Q15)** | A row must not be under another company. |
+| R23e | Someone who **can't change** the company (R23b) always sees their own row, even on a day they work elsewhere. | Else they could never see it. CL-21. |
 
 ### Filter
 
 | # | Rule | Why |
 |---|---|---|
-| R24 | The filter icon opens "Filter shifts": for a manager, the **branch** (R23b); for everyone, **shift types** as chips (several at once, tap again to clear). **Nobody can filter by employee or department**, managers included. Header **Reset**, then **Apply filters**. Nothing changes until Apply. | User request, 2026-12-01 (CL-16); it replaces the people field of CL-12. |
+| R24 | The filter icon opens "Filter shifts": the **company** (R23b) and the **shifts** of GetShifts as chips (several at once, tap again to clear); no chips when they can't load. **Nobody can filter by employee or department**. Header **Reset**, then **Apply filters**. Nothing on the screen changes until Apply. | User request, 2026-12-22 (CL-21): it replaces Morning / Evening / Night. |
 | R25 | **No date range.** The calendar picks the day. | Product owner, 2026-11-29 (CL-15): the date range in the filter repeated the calendar. |
-| R26 | Shift types keep only those groups in the roster; **"On leave" always stays**. The API has no branch or type parameter: the app applies both. | |
-| R27 | The badge counts one per shift type, plus one for a **branch other than the first one** (R23a). Reset brings it to 0. | The branch isn't on the screen: the badge says it changed. |
+| R26 | The picked shifts keep only those groups in the roster; **"On leave" always stays**. The app filters, with no call. | CL-21. |
+| R27 | The badge counts one per shift, plus one for a **company other than the current one**. Reset brings it to 0. | The company isn't on the screen: the badge says it changed. |
 | R28 | When the roster is empty: "No one works on this day." With a filter on (the badge isn't 0): "No employees match these filters." and a **Clear filters** link. | |
 
 ### States
 
 | # | Rule | Why |
 |---|---|---|
-| R29 | Loading: shimmer in the roster. Error: "Couldn't load shifts." with Retry. Pull to refresh reloads the calendar page and the roster. | App standard. |
+| R29 | Loading: shimmer in the roster. Error: "Couldn't load shifts." with Retry. Pull to refresh reloads the page's days, the shifts and the companies. | App standard. |
 | R30 | English and Arabic, RTL in Arabic. Times read left to right in Arabic too. | App standard. |
 
 ## 3. Scenarios

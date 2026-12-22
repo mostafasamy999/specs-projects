@@ -13,6 +13,84 @@ Newest first, using the same entry template as 001.
 
 ---
 
+## CL-19 · 2026-12-22 — The encrypted log file is sent as Base64 text
+
+- **Change:** `_protect()` now returns the encrypted file as Base64 text, about 33% larger. The encryption (`TLE1`) is the same. The first 100 characters are printed before the upload. `tool/decrypt_log.dart` opens Base64 and older raw files. Not committed yet.
+- **Reason:** `SaveErrorLog` rejected the CL-18 file: "File content does not match the .txt extension. The file may be corrupted or renamed."
+- **Affected area:** user-scenarios-rules R21, tech §7
+- **QA impact:** `test/core/report_issue_log_file_test.dart` checks that the file is text. Not checked against the backend yet.
+
+## CL-18 · 2026-12-22 — The encrypted log file is sent as `.txt`
+
+- **Change:** the uploaded file is now named `PrintLogsFile-encrypted.txt` instead of `PrintLogsFile.txt.gz.enc`. Only the name changed: the content is still gzipped and encrypted (`TLE1`), so it is not readable as text. Dio now sends the part as `text/plain`. `tool/decrypt_log.dart` accepts both names. Not committed yet.
+- **Reason:** the request was to send the encrypted log as a `.txt` file.
+- **Affected area:** user-scenarios-rules R21, tech §6, §7
+- **QA impact:** name checked in `test/core/report_issue_log_file_test.dart`. Not checked on a device or against the backend. This replaces the `.enc` request in CL-17: the backend must accept `.txt` and store its bytes unchanged.
+
+## CL-17 · 2026-12-22 — The uploaded log file is encrypted
+
+- **Change:** new `core/utils/logging/print_logs/log_file_encryptor.dart` (`LogFileEncryptor`), used after gzip for every upload. The file is now `PrintLogsFile.txt.gz.enc`. New `tool/decrypt_log.dart` opens it with the private key. New package `pointycastle`. If encryption fails, the upload goes out without the log file. Reading and decoding the log now also run in the isolate. Not committed yet.
+- **Reason:** the request was that nobody can open an uploaded log without the secret key.
+- **Affected area:** user-scenarios-rules R21, R23, tech §7
+- **QA impact:** unit tests in `test/core/report_issue_log_file_test.dart`. Not checked on a device or against the backend. **The backend must accept `.enc` files.** The title, description, picked attachments and the log on the phone are not encrypted.
+
+## CL-16 · 2026-12-22 — The uploaded log file is gzipped
+
+- **Change:** `_maskedPrintLogs()` compresses the masked text with `gzip` in the same isolate and uploads it as `PrintLogsFile.txt.gz`. This applies to every upload (report issue, login, error dialog, 3 days). Picked attachments and the file on the phone are not changed. Not committed yet.
+- **Reason:** smaller uploads, and less data to encrypt if encryption is added later.
+- **Affected area:** user-scenarios-rules R21, tech §7
+- **QA impact:** unit test in `test/core/report_issue_log_file_test.dart`. Not checked on a device or against the backend. **The backend must accept `.gz` files**, and support must unzip them before reading.
+
+## CL-15 · 2026-12-22 — The "sign in before biometric" message counts as an error dialog
+
+- **Change:** `errorDialogKeys` has two new phrases, `before using biometric` and `قبل استخدام البصمة`, so the login screen's "Please sign in at least once…" message counts for the every-2nd-dialog upload (CL-14). Not committed yet.
+- **Reason:** the request was to upload the logs for this message with the 2-times error dialog rule.
+- **Affected area:** user-scenarios-rules R31
+- **QA impact:** unit test for both languages in `test/core/periodic_log_upload_service_test.dart`. Not checked on a device.
+
+## CL-14 · 2026-12-22 — Error dialogs upload the logs every 2nd time
+
+- **Change:** `PeriodicLogUploadService.errorDialog` now uses `CallCountUploadPolicy(2)` with its own saved counter, `errorDialogLogUploadCalls`. `AlwaysUploadPolicy` from CL-13 is removed. The tag is now `Auto_Uploaded_when_error_dialog_2_times`; titles and descriptions are the same. Not committed yet.
+- **Reason:** the request was to use the 2-times policy for error dialogs, as for login.
+- **Affected area:** user-scenarios-rules R24, R30, R33, S8
+- **QA impact:** unit test updated in `test/core/periodic_log_upload_service_test.dart`. Not checked on a device.
+
+## CL-13 · 2026-12-22 — Error dialogs upload through the shared service
+
+- **Change:** `uploadLogsForErrorDialog()` now calls `PeriodicLogUploadService.errorDialog`, which uses the new `AlwaysUploadPolicy` (upload on every call). Its own flush, send and "already running" code is removed. The keywords, tag, titles and descriptions are the same. Not committed yet.
+- **Reason:** the request was to use the shared upload service for error dialogs.
+- **Affected area:** none of the user rules change (R30–R33).
+- **QA impact:** new unit test in `test/core/periodic_log_upload_service_test.dart`. Not checked on a device.
+
+## CL-12 · 2026-12-22 — One login upload call, results printed
+
+- **Change:** the 8 `_uploadLoginLogs()` calls in `LoginBloc` are now `printLog` lines tagged `LOGIN_RESULT`. The upload is called once when a password or biometric login attempt ends (`finally`). The title no longer says success or fail. The empty-field check moved into `_onLoginApiEvent`, so those taps are still not counted. An unexpected password login error is now counted too. Not committed yet.
+- **Reason:** the request was to use `printLog` instead of calling the upload in 8 places.
+- **Affected area:** user-scenarios-rules R26, R28, R29 (R29 also corrected: the app already did not wait for the upload)
+- **QA impact:** no unit test for the bloc's upload calls. Not checked on a device.
+
+## CL-11 · 2026-12-22 — Login uploads the logs every 2nd time
+
+- **Change:** `LoginBloc._uploadLoginLogs()` now calls `PeriodicLogUploadService.login`, which uses `CallCountUploadPolicy(2)`. The tag, titles and descriptions are the same. `uploadIfDue()` takes an optional `title` and `description`, and the service has `requiresUser` (false for login, so failed first logins count). Not committed yet.
+- **Reason:** the request was to upload at login on every 2nd call instead of every login.
+- **Affected area:** user-scenarios-rules R26, R27
+- **QA impact:** unit test for the login rule in `test/core/periodic_log_upload_service_test.dart`. Not checked on a device.
+
+## CL-10 · 2026-12-22 — The rule for when to upload is configurable
+
+- **Change:** new `core/utils/logging/upload_policy.dart` with `UploadPolicy`, `IntervalUploadPolicy` (time since the last upload) and `CallCountUploadPolicy` (every N calls). `PeriodicLogUploadService` now takes a `tag` and a `policy`. `PeriodicLogUploadService.instance` keeps the 3-day rule, tag and saved date (R34). The upload description is now `Automatic log upload`; it no longer has the last upload date. Not committed yet.
+- **Reason:** the request was to let each caller choose when to upload, e.g. every 5 calls or every 3 days.
+- **Affected area:** none of the user rules change. No caller uses the call-count rule yet.
+- **QA impact:** 14 unit tests pass in `test/core/periodic_log_upload_service_test.dart`. Not checked on a device.
+- **Note:** the app calls the service from `HomeBloc` after the home data loads, not from the splash screen as CL-9 and R34 say.
+
+## CL-9 · 2026-12-21 — Upload the logs every 3 days
+
+- **Change:** new `core/utils/logging/periodic_log_upload_service.dart`, called by the splash screen after its API calls. Tag `Auto_Uploaded_every_3_days` (R24, R34). Not committed yet.
+- **Reason:** the request was to upload the log file at most once every 3 days, without slowing the app start and without awaiting it.
+- **Affected area:** user-scenarios-rules R24, R34
+- **QA impact:** unit tests in `test/core/periodic_log_upload_service_test.dart`. Not checked on a device.
+
 ## CL-8 · 2026-12-08 — v1.2 — Upload the logs when an error dialog shows
 
 - **Change:** new `core/utils/logging/error_dialog_log_upload.dart` with `errorDialogKeys`, `matchErrorDialogKey()` and `uploadLogsForErrorDialog()`. `showMassageDialogWidget` and `showActionDialogV2Widget` call it with their text, and upload when it contains an Arabic or English error keyword. `ResultDialogWidget.show` calls it for every failure result. Tag `Auto_Uploaded_when_error_dialog`; title names the dialog, the screen route and the keyword; description is the dialog text (R30–R33, S8, S9, §4). App commit `1f90b19f`.

@@ -1,6 +1,6 @@
 # 004 Shifts — Feature overview (HIGH-LEVEL)
 
-> **Doc v0.9 · 2026-12-14 · spec v0.9 · synced to changelog CL-18**
+> **Doc v0.10 · 2026-12-22 · spec v0.11 · synced to changelog CL-21**
 
 ## What it is
 
@@ -24,7 +24,7 @@ The design is `preview-talentlink/feature/Shift Module.html` (CL-14), with the c
 - Week / Month calendar of the user's own shifts, with arrows, a sideways swipe to change week or month, and a swipe down / up on the card to open the month or close it to the week (as on the Home calendar)
 - A legend of the cell colours
 - The roster of the selected day: one card per shift (sticky header with people, missing and late counts), then "On leave"; the user first, then missing, late, the rest
-- Filter sheet: shift types (several) and, for a manager, the branch: one is always selected, and they can change it
+- Filter sheet: the company (one is always selected; locked when there is only one) and the shifts (several)
 - Entry from #MoreScreen → work overview
 - Entry from a shift event in the #HomeScreen calendar, opening the screen on that day (**not built**, needs Q2)
 - Loading, empty, error and pull-to-refresh states, English and Arabic (RTL)

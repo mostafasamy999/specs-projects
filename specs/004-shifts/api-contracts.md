@@ -1,11 +1,11 @@
 # 004 Shifts — API contracts
 
-> **Doc v0.9 · 2026-12-14 · synced to changelog CL-18**
+> **Doc v0.10 · 2026-12-22 · synced to changelog CL-21**
 > Source: backend's PDF `Mobile_Attendance_Remark_APIs.pdf`, page 2, "Mobile – My schedule / My team", and backend's written answers of 2026-12-14 ([api-integration-plan.md](api-integration-plan.md) §1).
-> **No real response seen yet (B1).** The fields marked **B1** are named in backend's answers but not in the PDF.
+> Checked against real responses of the Development Temp server on 2026-12-22 (saved as examples in Postman). It is not on the Development server yet.
 > App side: `lib/src/data/sources/remote/talent_link_hr/shifts/` (Retrofit `ShiftsApiService`, requests, models) and `lib/src/data/repositories/shifts/shifts_repository_implementation.dart` (all the mapping, filtering and grouping).
 
-Both are `POST v2/Mobile/...` with the usual envelope: `data` in; `success`, `statusCode`, `responseMessage`, `result` out. The app treats `success && statusCode == 200` as success, else shows the error card. The employees come from the token: there is no user id in `data`.
+All are `POST v2/Mobile/...` with the usual envelope: `data` in; `success`, `statusCode`, `responseMessage`, `result` out. The app treats `success && statusCode == 200` as success, else shows the error card. The employees come from the token: there is no user id in `data`.
 
 Open questions B1 – B5: [next-tasks-open-questions.md](next-tasks-open-questions.md).
 
@@ -16,7 +16,9 @@ Open questions B1 – B5: [next-tasks-open-questions.md](next-tasks-open-questio
 | `data` | Type | App sends |
 |---|---|---|
 | `from`, `to` | DateTime | `yyyy-MM-dd`, both days included |
-| `team` | bool | `false`: the user's own days. `true`: the employees they manage **directly**. A non-manager gets an empty `employees` list |
+| `companyIds`, `shiftIds` | int[]? | **Not sent.** They filter **by day**: a day worked in another company or shift is dropped, for the user too, and their calendar would show it as not assigned. The app gets the same result by comparing `branchId` (checked for 3 companies) |
+
+`team` is ignored by the server since 2026-12: the answer always has the user and their team.
 
 `result`:
 
@@ -26,7 +28,7 @@ Open questions B1 – B5: [next-tasks-open-questions.md](next-tasks-open-questio
 | `shifts[]` | `{ id, name, shiftCategoryId?, periods[] }` | The shifts used by the returned days |
 | `shifts[].shiftCategoryId` | int? 1 morning · 2 evening · 3 night | The colour and the shift type filter. Null: from the start time (morning from 05:00, evening from 12:00, night from 19:00) |
 | `shifts[].periods[]` | `{ startTime: "HH:mm:ss", noOfMinutes }` | Company time (B2). Start = the first period's start. End = the last period's start + its minutes, so a night shift reads "23:00 – 07:00" on its start day. A split shift has 2 or more |
-| `employees[]` | `{ employeeId, employeeName, positionName?, homeBranchId?, days[] }` | With `team: false`, the first one is the user |
+| `employees[]` | `{ employeeId, employeeName, positionName?, homeBranchId?, days[] }` | The user and their team; the user is the one with the phone's `employeeId`, in any position |
 | `employees[].positionName` | string? | Under the name in the roster |
 | `employees[].homeBranchId` | int? **B1** | The user's own branch (the default one, R23a). The branch of someone on full-day leave, and of a day with no `branchId` |
 | `days[]` | `{ date: "yyyy-MM-dd", shiftId?, isWorkingDay, offKind, leave?, leaveId?, branchId? }` | One per day. A night shift is on its start day only |
@@ -35,7 +37,7 @@ Open questions B1 – B5: [next-tasks-open-questions.md](next-tasks-open-questio
 | `days[].branchId` | int? | Where they work that day; null: their own company (the app uses `homeBranchId`) |
 | `branches[]` | `{ id, name }` | The branches the returned days use, to show `branchId` as a name. Not "the branches I can see" |
 
-Named by backend but not read: `source`, `shiftGroupId`, `shiftGroupIds` (B1: types unknown, not needed).
+Not read: `groups` (rotation groups such as "Group A (Day / Night)", **not** the groups of the roster), `styles` and each `style` (colours), `source`, `shiftGroupId(s)`, `requirements`, `coverages`, `canEdit`, `groupRules`, `holidayDecisions`, `holiday`, `officialHoliday`.
 
 **A day in the app**
 
@@ -46,20 +48,32 @@ Named by backend but not read: `source`, `shiftGroupId`, `shiftGroupIds` (B1: ty
 | `shiftId` set, `isWorkingDay` false, any `offKind` (0 weekly day off, 1 rest day, 2 accumulated rest, 3 official holiday off, 4 standby (B4)) | Day off | Not listed |
 | `shiftId` set, `isWorkingDay` true | The shift's colour | Its shift's group |
 
+## GetShifts
+
+`POST v2/Mobile/Home/GetShifts`, `data`: null. `result`: `[{ id, name }]`, the chips of the filter.
+
+- **B6:** it has no company parameter. The same 5 shifts come back whatever company is sent (tried in the envelope's `companyId` and in `data`).
+- It can leave out a shift the schedule uses (id 95, of the parent company): that one can't be picked.
+
+## GetCompaniesAndEmployeesList
+
+`POST v2/Mobile/MyTeamRequests/GetCompaniesAndEmployeesList`, `data`: `{ employeeId }`. Shared with other screens. Only `allowedCompanies[].companyId` / `companyName` are used here. It can leave out the user's own company.
+
 **Calls**
 
-| Screen need | Call |
+| The user | Calls |
 |---|---|
-| My calendar (the page on screen) | `from` – `to` of the page, `team: false` |
-| Day roster, no branch (employee) | the day, `team: false` |
-| Day roster, a manager | the day, `team: false` and `team: true`, merged by `employeeId`. The user is whoever the `team: false` answer returns |
-| Filter lists | this month, `team: false` (own `homeBranchId`) and `team: true` (`branches`). No employees in the team answer: no branch field |
+| opens the screen, pulls to refresh | GetMyShiftSchedule (the page), GetShifts, GetCompaniesAndEmployeesList |
+| changes Week / Month, moves the calendar | GetMyShiftSchedule |
+| picks a day, applies other shifts | none |
+| picks another company in the sheet | GetShifts |
+| applies another company | GetMyShiftSchedule, GetShifts |
 
 ## GetMyTeamAttendance
 
 `POST v2/Mobile/MyTeamAttendanceHistory/GetMyTeamAttendance`
 
-Called only for a manager's roster of **today**, for the Missing / Late pills.
+**Not called by this screen since CL-21** (the breaks feature uses it). Kept for B7.
 
 | `data` | Type | App sends |
 |---|---|---|

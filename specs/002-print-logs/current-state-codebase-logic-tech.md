@@ -76,9 +76,8 @@ LoginBloc._uploadLoginLogs(method, isSuccess, message)       awaited (R26–R29)
 showMassageDialogWidget / showActionDialogV2Widget / ResultDialogWidget.show(failure)
  └─ uploadLogsForErrorDialog(source, screen, text, always)    not awaited (R30–R33)
      ├─ key = always ? "failure result" : matchErrorDialogKey(text); null → return
-     ├─ _errorDialogUploadRunning? → return
-     └─ unawaited: flush → SendReportIssueUseCase(ReportIssueDraft(tag: Auto_Uploaded_when_error_dialog, …))
-                   → printLog result · finally _errorDialogUploadRunning = false
+     └─ unawaited: PeriodicLogUploadService.errorDialog.uploadIfDue(…) → flush → SendReportIssueUseCase(tag: Auto_Uploaded_when_error_dialog_2_times)
+                   → printLog result · skipped while its own upload is running
 ```
 
 ## 3. Classes
@@ -136,7 +135,7 @@ A `StringBuffer` version of the same contract. Used on web through the condition
 ### 3.11 `uploadLogsForErrorDialog`
 - In `core/utils/logging/error_dialog_log_upload.dart`. Top-level function, not a class, so the three dialog helpers can call it in one line.
 - `matchErrorDialogKey(text)`: lower-cases, removes Arabic diacritics `U+064B–U+0652`, returns the first key that `text` **contains** (plain substring, see known problem in §6).
-- `_errorDialogUploadRunning`: a file-level flag, set before the upload starts and cleared in `finally`. It only guards error-dialog uploads, not login or report-issue ones.
+- Uploads with `PeriodicLogUploadService.errorDialog` (`CallCountUploadPolicy(2)`, counter `errorDialogLogUploadCalls`), which skips a call while its own upload is running. That only guards error-dialog uploads, not login or report-issue ones.
 - Called after each helper's own `printLog('… shown on $screen …', tag: 'Dialog')`, so the dialog's own print is in the uploaded file. `showMassageDialogWidget` calls it after its skip checks (R33).
 
 ## 4. Design (OOP / SOLID)
@@ -192,7 +191,7 @@ No unit tests cover `_uploadLoginLogs` or `uploadLogsForErrorDialog` / `matchErr
 - `dropOldestHalf` can leave the first kept multi-line entry partly cut (R9 cuts at a line, not an entry).
 - If the archive's last 64 KB contains no ID (one huge print), numbering restarts at 1.
 - `TX-` at the start of a line inside a multi-line message could be read as an ID on resume. This is unlikely.
-- **Uploads share one temporary file.** Every upload writes its masked copy to `print_logs/upload/PrintLogsFile.txt` and deletes it when done. Two uploads at once (a background error-dialog upload and a login or report-issue send) can overwrite or delete each other's copy, so one sends a mixed file or fails. Next tasks #1.
+- **Uploads share one temporary file.** Every upload writes its copy to `print_logs/upload/PrintLogsFile-encrypted.txt` and deletes it when done. Two uploads at once (a background error-dialog upload and a login or report-issue send) can overwrite or delete each other's copy, so one sends a mixed file or fails. Next tasks #1.
 - **Some failures upload twice.** A login failure uploads from the bloc and again from the error dialog when its message has a keyword; a failed report-issue send uploads again from its failure result dialog. Next tasks #2.
 - **Plain substring keywords.** `format` matches "Information" and `server` matches "Online Mode - Sending to server". Next tasks #3.
 - **Login waits for a full upload.** On a slow network the loader can stay for a while, because the file can be up to 10 MB.
@@ -208,7 +207,8 @@ Used by all three uploads through `SendReportIssueUseCase` → `ReportIssueRepos
 | Body | `multipart/form-data` |
 | `requestbody` part | JSON of `TalentLinkHrRequest`: `userId`, `subscriberId`, `companyId`, `langId`, `deviceTypeCode`, `deviceToken`, `deviceSerial`, `appVersion`, `oSVersion`, all read from saved preferences, and `data`: a list with one entry |
 | `data[0]` | `message`: JSON text `{"kind": "reportIssue", "title": <taggedTitle>, "description": <description>, "attachments": [<picked file names>]}` · `time`: UTC ISO-8601 now · `latitude`: `""` · `longitude`: `""`. All three uploads use `kind: "reportIssue"`; only the title tag tells them apart ([Q7](next-tasks-open-questions.md)). |
-| `Files` parts | One per picked attachment that still exists, then the masked copy named `PrintLogsFile.txt` (missing if there are no logs or the copy failed, R23) |
+| `Files` parts | One per picked attachment that still exists, then the masked, gzipped, encrypted copy named `PrintLogsFile-encrypted.txt` (missing if there are no logs or the copy failed, R23) |
 | Success | `success == true` and `statusCode == 200` in the response → `DataSuccess`; anything else → `DataFailed(responseMessage)`. Dio and file errors → `DataFailed`. |
-| Masked copy | `_maskedPrintLogs()`: waits for queued prints (`archivePath()`), reads `PrintLogsFile.txt`, runs `LogPrivacyMasker.apply` in `Isolate.run`, writes `print_logs/upload/PrintLogsFile.txt`, which is deleted in `finally` |
-| Size limit | Unknown. The file can be up to about 10 MB ([Q2](next-tasks-open-questions.md)). |
+| Masked copy | `_maskedPrintLogs()`: waits for queued prints (`archivePath()`), reads `PrintLogsFile.txt` and runs `LogPrivacyMasker.apply`, `gzip.encode`, `LogFileEncryptor.encrypt` and `base64.encode`, all in `Isolate.run`, writes `print_logs/upload/PrintLogsFile-encrypted.txt`, which is deleted in `finally` |
+| Encrypted file | `TLE1` (4 bytes) · length of the encrypted keys (2 bytes, big endian) · AES key (32 bytes) + HMAC key (32 bytes), encrypted together with RSA-3072 OAEP, SHA-256 for hash and MGF1 (384 bytes) · IV (16 bytes) · AES-256-CBC data, PKCS7 padding · HMAC-SHA256 of everything before it (32 bytes), checked before decrypting. The data is the gzipped log. All of it is sent as one line of Base64 text (starts with `VExFM`), because the server rejects a `.txt` file with raw bytes. Open it with `tool/decrypt_log.dart` and the private key, which is never in the app or the repo. |
+| Size limit | Unknown. The file can be up to about 10 MB before gzip ([Q2](next-tasks-open-questions.md)). |
