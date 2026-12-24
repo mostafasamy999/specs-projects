@@ -1,6 +1,6 @@
 # 005 Breaks — Next tasks and open questions (HIGH-LEVEL)
 
-> **Doc v0.12 · 2026-12-17 · synced to changelog CL-16**
+> **Doc v0.13 · 2026-12-24 · synced to changelog CL-17**
 
 ## 1. Next tasks
 
@@ -8,7 +8,7 @@ Done: the UI (CL-1 – CL-9); the API, plan steps 1 – 7 (CL-10 – CL-12), the
 
 0. **Switch back to the real API before release:** remove the `BreaksStubRepository` binding in `use_case_injector.dart` (TODO) so the break use cases use `BreaksRepository`.
 1. **Check the real response** (plan §0): save a `GetBreakPunchState` and an `InsertBreakPunch` response in Postman and compare with [api-contracts.md](api-contracts.md).
-2. **Check it on a device** (dev build): the button states, Start / End against the server, the punch checks (inside / outside the geofence, wrong Wi-Fi, face match and no match, camera closed, permission refused), the reload at a break time (+2 s), the on-break countdown and the flip to late, back from the background, the toasts, Arabic. Also check in once, since its location helpers moved (CL-12).
+2. **Check it on a device** (dev build): the button states, Start / End against the server, the punch checks (inside / outside the geofence, wrong Wi-Fi, face match and no match, camera closed, permission refused), the reload at a break time (+2 s), the on-break countdown and the flip to late, back from the background, the Break button and timeline right after a check in and a check out (CL-17), the toasts, Arabic. Also check in once, since its location helpers moved (CL-12).
 3. **Answer A1 – A8** of [api-integration-plan.md](api-integration-plan.md) §5 with backend, and Q4 (team permission).
 4. Left from the review: "Break already taken today · long-press for more" and the Start / End hints still talk about a long press; reload the break when the connection comes back.
 5. **Team break status: late back.** It now uses GetMyTeamAttendance `onBreak` (CL-16); "Overrun" and "Break taken" need break times per member (Q14).

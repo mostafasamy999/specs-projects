@@ -1,6 +1,6 @@
 # 005 Breaks — Current state: codebase, logic, tech (LOW-LEVEL)
 
-> **Doc v0.12 · 2026-12-17 · synced to changelog CL-16**
+> **Doc v0.13 · 2026-12-24 · synced to changelog CL-17**
 > Code in `~/StudioProjects/talentlink`, branch `feature/shift-break-violation`, committed up to `8d06f83c`; the on-break countdown not committed.
 > Audience: an AI or dev working on this feature cold. Rules (R1–R23): [user-scenarios-rules.md](user-scenarios-rules.md). API: [api-contracts.md](api-contracts.md); plan: [api-integration-plan.md](api-integration-plan.md).
 
@@ -36,8 +36,8 @@ All paths are relative to `lib/src/`.
 | Function | Called | Does |
 |---|---|---|
 | `init({canSeeTeam})` | `HomeBreakWidget.initState`, only while the state is `initial` | loads the state and the team |
-| `reload()` | Home's `updateHomeData()`: Home tab opened from another tab (a tap on Home while Home is open does nothing: the nav `BlocConsumer`'s `listenWhen` only runs on a tab change), app back from background on the Home tab. Not after a check in / out, not on resume on another tab, not back from the violations list (`updateHomeData(reloadBreak: false)`) (user, 2026-12-13) | `fetch()` + team |
-| `fetch()` | `reload()`, the refresh timer, after a punch. Not on "See details" (tried in CL-15, taken out, CL-16) | state only. No guard against loads at the same time (removed, user 2026-12-13) |
+| `reload()` | Home's `updateHomeData()`: Home tab opened from another tab (a tap on Home while Home is open does nothing: the nav `BlocConsumer`'s `listenWhen` only runs on a tab change), app back from background on the Home tab. Not after a check in / out (that calls `fetch()`, CL-17), not on resume on another tab, not back from the violations list (`updateHomeData(reloadBreak: false)`) (user, 2026-12-13) | `fetch()` + team |
+| `fetch()` | `reload()`, the refresh timer, after a break punch, and after a check in / check out succeeds on Home (CL-17): the `FaceCompareCubit` listener in `home_screen.dart`, on `FaceCompareSuccessBulk` (sent once the server saved it) or a fully matched `FaceCompareSuccess`. Not on a failed or refused check in / out. Not on "See details" (tried in CL-15, taken out, CL-16) | state only. No guard against loads at the same time (removed, user 2026-12-13) |
 | `beginPunch({isStart})` | first on "Start break" / "End break" in the mini card or the sheet (`HomeBreakWidget._punch`) | `!canStart` / `!canEnd` → `refused` notice with `startMessage` / `endMessage`, returns false; else busy (button "Checking…"), returns true |
 | `cancelPunch({failure})` | the checks stopped (user closed a permission / the camera, or a check failed) | busy none; with `failure` a `failed` notice with it |
 | `punch({isStart, data})` | the checks passed | `InsertBreakPunch` (`brk_s` / `brk_e`) with `fingerPrintNo` and `data` (+ photo), reload the state (success or not), then `started` / `ended` with the server's `message`, or `failed` with `responseMessage`. Ignored unless `beginPunch` for the same action is in progress |
@@ -73,7 +73,7 @@ See [api-contracts.md](api-contracts.md). Not checked against a real response ye
 ## 4. Constraints
 
 - Follow the app structure (screen → cubit → use case → repository → Retrofit service).
-- Home only calls `BreakCubit.reload()`, from `updateHomeData()`; everything else of the break lives in `HomeBreakWidget` (product owner, 2026-11-29).
+- Home only calls `BreakCubit.reload()`, from `updateHomeData()`, and `BreakCubit.fetch()` after a check in / out (CL-17); everything else of the break lives in `HomeBreakWidget` (product owner, 2026-11-29).
 - Every public cubit function gets a comment saying when it's called.
 - Run the full build_runner, never `--build-filter`.
 - The project is on Dart 3.3: json_serializable's `includeIfNull: false` doesn't build (it writes `?value`, Dart 3.8).

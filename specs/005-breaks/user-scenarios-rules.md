@@ -1,6 +1,6 @@
 # 005 Breaks — User scenarios and rules
 
-> **Doc v0.12 · 2026-12-17 · spec v0.12 · synced to changelog CL-16**
+> **Doc v0.13 · 2026-12-24 · spec v0.13 · synced to changelog CL-17**
 > What the feature must do. Where it is in the code: [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md).
 > Rules marked **(Assumed)** are not confirmed yet; each one points to a question in [next-tasks-open-questions.md](next-tasks-open-questions.md).
 
@@ -56,9 +56,9 @@ Toast ( dark card above the bar ): "Break started · 13:05 · back by 13:30", "B
 | # | Rule | Why |
 |---|---|---|
 | R1 | The Break button is in the Check in / Check out bar on #HomeScreen, after Check out. It shows only when the server says the user has a break today (`hasBreak`); otherwise the bar is as before. | HR turns breaks on per employee. |
-| R2 | The break state (`GetBreakPunchState`, which also carries the timeline times) and the team load **once** when Home first shows, and again when the user taps the Home tab again, the app comes back from the background, a check in / check out succeeds on Home, and after every Start / End. | Same as the rest of Home; the timeline must show a new check in. |
+| R2 | The break state (`GetBreakPunchState`, which also carries the timeline times) and the team load **once** when Home first shows, and again when the user taps the Home tab again, the app comes back from the background, and after every Start / End. After a check in / check out **succeeds** on Home, the break state alone loads again, not the team (CL-17). | Same as the rest of Home; the timeline must show a new check in. |
 | R3 | A tap on the button opens the **mini card** (R11c); its "See details" opens the **details sheet** (R11) at full height. | Design `preview-talentlink/feature/break2.html` (user, 2026-12-09), which refines A6c of `break.html`. |
-| R4 | The button follows the clock **by reloading**: one timer asks the server again when the status can change: not available → the next break `from` today (a break not taken); available → the open break's `to`; on break → `breakEndsAt` or the break's `to`, whichever is first; late / hidden → no timer. + 2 s, at least 5 s. A failed load does nothing (no retry). Reloads otherwise only on Home first shown, the Home tab opened from another tab (not a tap on the open Home tab), resume on Home, and after Start / End (not after a check in / out, CL-13). Opening "See details" does not reload (CL-16). The phone does no window maths. | The user must not see "Break" active after its time; the server is the source of truth (CL-11, CL-13). |
+| R4 | The button follows the clock **by reloading**: one timer asks the server again when the status can change: not available → the next break `from` today (a break not taken); available → the open break's `to`; on break → `breakEndsAt` or the break's `to`, whichever is first; late / hidden → no timer. + 2 s, at least 5 s. A failed load does nothing (no retry). Reloads otherwise only on Home first shown, the Home tab opened from another tab (not a tap on the open Home tab), resume on Home, after Start / End, and after a check in / check out succeeds on Home (CL-17; CL-13 had taken it out). Opening "See details" does not reload (CL-16). The phone does no window maths. | The user must not see "Break" active after its time; the server is the source of truth (CL-11, CL-13). |
 
 ### Allowances
 

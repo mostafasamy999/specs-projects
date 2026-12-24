@@ -1,15 +1,24 @@
 # 005 Breaks: Changelog
 
-## Latest status (2026-12-17)
+## Latest status (2026-12-24)
 
 | | |
 |---|---|
-| Spec version | **v0.12** |
-| Latest entry | **CL-16**: Team break status from GetMyTeamAttendance `onBreak` |
-| App code | branch `feature/shift-break-violation`. The app uses the real API: `BreaksRepositoryImplementation` is bound in `repository_injector.dart` (checked 2026-12-17); `BreaksStubRepository` is demo / tests. CL-15 committed (`5beb0584`) without the "See details" reload. CL-16 not committed |
-| QA | 97 break tests pass. Full suite last run (before the countdown): 1236 pass, 5 skipped, 37 fail (36 outside breaks, as in CL-12, + the stub test, since fixed). Not checked against a real response or on a device. No Maestro flows |
+| Spec version | **v0.13** |
+| Latest entry | **CL-17**: the break state loads again after a check in / out |
+| App code | branch `feature/shift-break-violation`. The app uses the real API: `BreaksRepositoryImplementation` is bound in `repository_injector.dart` (checked 2026-12-17); `BreaksStubRepository` is demo / tests. CL-15 committed (`5beb0584`) without the "See details" reload. CL-16 committed (`2fbd5bf6`). CL-17 not committed |
+| QA | 2026-12-24: 104 break tests pass, 1 fails as before ("no timeline when nothing happened", see CL-15). Full suite last run (before the countdown): 1236 pass, 5 skipped, 37 fail (36 outside breaks, as in CL-12, + the stub test, since fixed). Not checked against a real response or on a device. No Maestro flows |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-17 · 2026-12-24 — v0.13 — The break state loads again after a check in / out
+
+- **Change:** when a check in / check out succeeds on Home, the app calls `GetBreakPunchState` again (`BreakCubit.fetch()`), so the Break button and "Today's timeline" follow it at once. The call is made after the server saved the punch, not on the tap itself: asked earlier, the answer would not have the new check in / out yet. A failed or refused one (Wi-Fi, geofence, face) doesn't call it. The team is not loaded again.
+- **Reason:** user request, 2026-12-24. Reverses part of CL-13, which had taken this reload out.
+- **Affected area:** R2, R4, tech doc §1, api-contracts. Code: `home_screen.dart` (the `FaceCompareCubit` listener); comments only in `break_cubit.dart` and `home_break_widget.dart`. No string or model change.
+- **QA impact:** break tests: 104 pass, 1 fails as before ("no timeline when nothing happened", see CL-15). No test covers the new call. Not committed; not checked on a device.
 
 ---
 

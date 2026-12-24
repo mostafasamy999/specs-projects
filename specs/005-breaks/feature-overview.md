@@ -1,6 +1,6 @@
 # 005 Breaks — Feature overview (HIGH-LEVEL)
 
-> **Doc v0.12 · 2026-12-17 · spec v0.12 · synced to changelog CL-16**
+> **Doc v0.13 · 2026-12-24 · spec v0.13 · synced to changelog CL-17**
 
 ## What it is
 

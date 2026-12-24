@@ -91,7 +91,7 @@ Check-in code touched (no behaviour change): two functions moved out of `home_sc
 - Late ticker: every minute from `breakEndsAt` while `canEnd`.
 - Removed: `_watchWindows`, `windows`, `tap()` (unused), `_loadTimeline`, the notice values the server message replaces.
 
-**Changed (CL-13):** one `BreakStatus` from `resolveBreakStatus`; the reload timer is `_refreshTimer` timed per status (`break_refresh_schedule.dart`); the late ticker is replaced by `BreakCountdownWidget`; no reload after check in / out; no retry; no guard against overlapping or stale loads.
+**Changed (CL-13):** one `BreakStatus` from `resolveBreakStatus`; the reload timer is `_refreshTimer` timed per status (`break_refresh_schedule.dart`); the late ticker is replaced by `BreakCountdownWidget`; no reload after check in / out *(back since CL-17, state only)*; no retry; no guard against overlapping or stale loads.
 - Every public function keeps a comment saying when it is called.
 
 ### Step 5 — UI mapping (layouts unchanged)

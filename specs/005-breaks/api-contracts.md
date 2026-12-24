@@ -1,10 +1,10 @@
 # 005 Breaks — API contracts
 
-> **2026-12-17 · synced to changelog CL-16.** From backend's message "Mobile – Break Start / End APIs" and the Postman collection "TalentLink HR" (V2 / Home V2). **Not checked against a real response yet** (plan §0). Keys only; the envelope is the usual `TalentLinkHrRequest` / `TalentLinkResponse`.
+> **2026-12-24 · synced to changelog CL-17.** From backend's message "Mobile – Break Start / End APIs" and the Postman collection "TalentLink HR" (V2 / Home V2). **Not checked against a real response yet** (plan §0). Keys only; the envelope is the usual `TalentLinkHrRequest` / `TalentLinkResponse`.
 
 ## GetBreakPunchState
 
-`POST v2/Mobile/Home/GetBreakPunchState`, `data: {}`.
+`POST v2/Mobile/Home/GetBreakPunchState`, `data: {}`. Called when Home first shows, the Home tab is opened again, the app comes back on Home, a check in / check out succeeds on Home (CL-17), after every Start / End, and by the refresh timer (R2, R4).
 
 | Key | Type | Meaning |
 |---|---|---|
