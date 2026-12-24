@@ -1,6 +1,6 @@
 # 004 Shifts — API contracts
 
-> **Doc v0.14 · 2026-12-24 · synced to changelog CL-25**
+> **Doc v0.15 · 2026-12-24 · synced to changelog CL-26**
 > Source: backend's PDF `Mobile_Attendance_Remark_APIs.pdf`, page 2, "Mobile – My schedule / My team", and backend's written answers of 2026-12-14 ([api-integration-plan.md](api-integration-plan.md) §1).
 > Checked against real responses of the Development Temp server on 2026-12-22 (saved as examples in Postman), and again on 2026-12-24 with the styles (Dec 2026 and Jan 2027, 44 employees; a short one is saved in Postman). It is not on the Development server yet.
 > App side: `lib/src/data/sources/remote/talent_link_hr/shifts/` (Retrofit `ShiftsApiService`, requests, models) and `lib/src/data/repositories/shifts/shifts_repository_implementation.dart` (all the mapping, filtering and grouping).

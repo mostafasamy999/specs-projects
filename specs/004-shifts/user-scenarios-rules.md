@@ -1,6 +1,6 @@
 # 004 Shifts — User scenarios and rules
 
-> **Doc v0.15 · 2026-12-24 · spec v0.15 · synced to changelog CL-25**
+> **Doc v0.16 · 2026-12-24 · spec v0.16 · synced to changelog CL-26**
 > **"Branch" is now "company"** (CL-21): the API's `branchId` is a company id. The scenarios below that say "branch" mean the company, and those with "missing" / "late" wait for B7.
 > **v0.9 follows the shifts API** ([api-contracts.md](api-contracts.md)): where the API can't support a rule, the rule changed (product owner, 2026-12-14).
 > What the feature must do. Where it goes in the code: [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md).
@@ -39,7 +39,7 @@
 | R2 | #ShiftsScreen also opens when the user taps a **shift event** in the #HomeScreen calendar, with that day selected (its week in the week view). **Not built** (Q2). | The user tapped their own shift for that day. |
 | R3 | Every user sees their own calendar and their own row in the roster. **(Assumed, Q1)** | Every employee has shifts. |
 | R4 | The rest of the team is in the roster when GetMyShiftSchedule returns them, with the user, in one answer. The app has no permission check. | Backend decides who the user can see. CL-21. |
-| R5 | The roster is the people the API returns **in the selected company** (R23a). | CL-21. |
+| R5 | The roster is **everyone** the API returns, whatever their company; the filter can narrow it to one (R23a). | User request, 2026-12-24 (CL-26). |
 
 ### Calendar
 
@@ -74,11 +74,11 @@
 
 | # | Rule | Why |
 |---|---|---|
-| R23a | **Exactly one company is always selected**, in the filter sheet, not on the screen. The list is GetCompaniesAndEmployeesList, plus the **current company** (saved on the phone) when it is missing. It starts on the current company. An **empty or failed** list leaves only the current company. The roster waits for the list; the calendar doesn't. | User request, 2026-12-22 (CL-21). |
-| R23b | The user can **change** it in "Filter shifts", one choice, applied on **Apply filters**. Picking one loads the shifts (R24) again. Closing the picker, or Select with it unticked, keeps the current one. With only one company the field is **locked**. After a failure, opening the screen again (or Retry on the error card) tries the list again. | User request, 2026-12-22 (CL-21). |
-| R23c | Changing it keeps the day. It stays when the day or the page changes, and on Retry. **Reset and Clear filters go back to the current company**, never to none. | A Reset that skips a field of its sheet looks broken. |
-| R23d | A person is in the roster of the company **of their shift that day**; someone on leave, of their own company. **The same goes for the user**, whose calendar still shows all their shifts. **(Assumed, Q15)** | A row must not be under another company. |
-| R23e | Someone who **can't change** the company (R23b) always sees their own row, even on a day they work elsewhere. | Else they could never see it. CL-21. |
+| R23a | **Every company is shown at first** ("All companies"), so the user always sees themself and the "Other branch" pill (R20) says who works outside their own branch. The filter sheet can pick **one** company, not on the screen. The list is GetCompaniesAndEmployeesList, plus the **current company** (saved on the phone) when it is missing. The roster doesn't wait for the list. | User request, 2026-12-24 (CL-26): with one company, the user's own row could be missing. |
+| R23b | The user can **change** it in "Filter shifts", one choice ("All companies" is first), applied on **Apply filters**. Picking one loads the shifts (R24) again. Closing the picker, or Select with it unticked, keeps the choice. With only one company the field is **locked** on "All companies". After a failure, opening the screen again (or Retry on the error card) tries the list again. | User request, 2026-12-22 (CL-21); CL-26. |
+| R23c | Changing it keeps the day. It stays when the day or the page changes, and on Retry. **Reset and Clear filters go back to every company.** | A Reset that skips a field of its sheet looks broken. |
+| R23d | With a company picked, a person is in the roster of the company **of their shift that day**; someone on leave, of their own company. **The same goes for the user**, whose calendar still shows all their shifts. **(Assumed, Q15)** | A row must not be under another company. |
+| R23e | Removed (CL-26): with every company shown, the user is always in the roster. | |
 
 ### Filter
 
@@ -87,7 +87,7 @@
 | R24 | The filter icon opens "Filter shifts": the **company** (R23b) and the **shifts** of GetShifts as chips with their icon (several at once, tap again to clear); no chips when they can't load. **Nobody can filter by employee or department**. Header **Reset** clears the filter at once and closes the sheet (CL-24), then **Apply filters**. Nothing on the screen changes until one of them. | User request, 2026-12-22 (CL-21): it replaces Morning / Evening / Night. |
 | R25 | **No date range.** The calendar picks the day. | Product owner, 2026-11-29 (CL-15): the date range in the filter repeated the calendar. |
 | R26 | The picked shifts keep only those groups in the roster; **"On leave" always stays**. The app filters, with no call. | CL-21. |
-| R27 | The badge counts one per shift, plus one for a **company other than the current one**. Reset brings it to 0. | The company isn't on the screen: the badge says it changed. |
+| R27 | The badge counts one per shift, plus one for a **company**. Reset brings it to 0. | The company isn't on the screen: the badge says it is narrowed. |
 | R28 | When the roster is empty: "No one works on this day." With a filter on (the badge isn't 0): "No employees match these filters." and a **Clear filters** link. | |
 
 ### States
@@ -105,9 +105,9 @@
 
 **S3. Next week not assigned.** Ahmed taps the next arrow twice. Those days are grey; he taps one and sees "Not assigned yet".
 
-**S4. Manager checks today.** Sara opens Shifts. The branch is hers, New Cairo. The morning card reads "5 people · 1 missing · 1 late": Sara first, then the missing person, then the late one ("Late 18m"), then the rest. Then the evening and night cards, then "On leave" with "Annual leave". Everyone is in New Cairo.
+**S4. Manager checks today.** Sara opens Shifts. The list is everyone, from every branch. The morning card reads "5 people · 1 missing · 1 late": Sara first, then the missing person, then the late one ("Late 18m"), then the rest. Then the evening and night cards, then "On leave" with "Annual leave". Someone who works outside their own branch has the "Other branch" pill.
 
-**S4a. Manager changes the branch.** Sara opens the filter, taps the branch, picks Nasr City, taps Select, then Apply filters. The badge shows 1, and the roster is Nasr City's, without Sara. She taps tomorrow: still Nasr City. She opens the filter and taps Reset: the sheet closes, New Cairo again, with no badge.
+**S4a. Manager changes the branch.** Sara opens the filter, taps the branch, picks Nasr City, taps Select, then Apply filters. The badge shows 1, and the roster is Nasr City's, without Sara. She taps tomorrow: still Nasr City. She opens the filter and taps Reset: the sheet closes, everyone again, with no badge.
 
 **S5. Manager filters.** Sara picks the shift type "Evening" and taps Apply filters. The badge shows 1. The roster shows only the evening card of her branch, and "On leave". Her calendar and the branch don't change. There is nowhere to pick people.
 

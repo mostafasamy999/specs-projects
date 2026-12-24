@@ -1,6 +1,6 @@
 # 004 Shifts — Current state: codebase, logic, tech (LOW-LEVEL)
 
-> **Doc v0.15 · 2026-12-24 · synced to changelog CL-25**
+> **Doc v0.16 · 2026-12-24 · synced to changelog CL-26**
 > Code in `~/StudioProjects/talentlink`, branch `feature/shift-break-violation`, 2026-11-29 (committed). §0 lists what is built; §1 how it works; §2 where it plugs in.
 > Audience: an AI or dev building this feature cold. Rules (R1–R30): [user-scenarios-rules.md](user-scenarios-rules.md).
 
@@ -10,7 +10,7 @@ All paths are relative to `lib/src/`.
 
 | Piece | Path | Notes |
 |---|---|---|
-| Entities | `domain/entities/shifts/`: `shift.dart` (`Shift`, `ShiftPartOfDay`, `shiftTypeMorning` / `Evening` / `Night`, `shiftPartOfDayOf` (colour from the category = `typeId`), `shiftPartOfDayAt` (only for a shift with no category)), `shift_day.dart` (`ShiftDay` with one `shift`, `ShiftDayKind`), `team_shift.dart` (`TeamShiftDay`, `TeamShiftGroup`, `ShiftEmployee` (`position`), `ShiftAttendance`), `shift_schedule.dart` (`ShiftSchedule`: everyone's days of a page, `myDays`, `rosterOf` = the grouping and the filter; `ShiftPerson`), `shift_filter.dart` (`ShiftFilter` (`shiftIds` and `branchId`, a company id), `ShiftFilterOptions` (shifts, branches, `defaultBranch`, `canPickBranch`, `branchOf`), `ShiftBranch`, `ShiftOption`, `shiftDateOnly`) | `team_shift_details.dart` and the activities / requests were removed (CL-18) |
+| Entities | `domain/entities/shifts/`: `shift.dart` (`Shift`, `ShiftPartOfDay`, `shiftTypeMorning` / `Evening` / `Night`, `shiftPartOfDayOf` (colour from the category = `typeId`), `shiftPartOfDayAt` (only for a shift with no category)), `shift_day.dart` (`ShiftDay` with one `shift`, `ShiftDayKind`), `team_shift.dart` (`TeamShiftDay`, `TeamShiftGroup`, `ShiftEmployee` (`position`), `ShiftAttendance`), `shift_schedule.dart` (`ShiftSchedule`: everyone's days of a page, `myDays`, `rosterOf` = the grouping and the filter; `ShiftPerson`), `shift_filter.dart` (`ShiftFilter` (`shiftIds` and `branchId`, a company id; null = every company), `ShiftFilterOptions` (shifts, branches, `canPickBranch`, `branchOf`), `ShiftBranch`, `ShiftOption`, `shiftDateOnly`) | `team_shift_details.dart` and the activities / requests were removed (CL-18) |
 | Repository + use cases | `domain/repositories/shifts/shifts_repository.dart`; `domain/usecase/shifts/`: `get_shift_schedule_use_case.dart`, `get_shifts_use_case.dart`, `get_shift_filter_options_use_case.dart` (shifts + companies + the current company; never fails) | |
 | API | `data/sources/remote/talent_link_hr/shifts/`: `shifts_api_service.dart`, `request/` (`GetMyShiftScheduleRequest`, `GetMyTeamAttendanceRequest`), `model/` (`RemoteShiftSchedule` and its parts, `RemoteTeamAttendance`); `APIKeys.getMyShiftSchedule` / `getMyTeamAttendance` | [api-contracts.md](api-contracts.md). B1: built from the PDF, no real response seen |
 | Repository | `data/repositories/shifts/shifts_repository_implementation.dart` | Calls and maps only (`mapSchedule`, tested on its own) |
@@ -44,7 +44,7 @@ All paths are relative to `lib/src/`.
 | `fetchShifts()` | another company picked in the sheet | the sheet's chips |
 | `reload()` | Retry | everything; keeps the picked company and shifts that still exist |
 
-`_buildTeamShifts()` works out the roster and stores it in the state. It waits for the companies' first answer and for days that cover the selected day. A counter per load drops an answer for a page the user already left.
+`_buildTeamShifts()` works out the roster and stores it in the state. It waits for days that cover the selected day. A counter per load drops an answer for a page the user already left.
 
 **Grouping and sorting**
 - Grouping (by shift, then "On leave") is `ShiftSchedule.rosterOf`, kept in the cubit's state.

@@ -4,12 +4,22 @@
 
 | | |
 |---|---|
-| Spec version | **v0.15** |
-| Latest entry | **CL-25**: no pull to refresh (`60b68d9b`). CL-24: the crash fix is in `7748ae7f`, the Reset code is not committed. CL-22 and CL-23: `6b83785d` |
+| Spec version | **v0.16** |
+| Latest entry | **CL-26**: everyone in the roster (not committed). CL-25: `60b68d9b`. CL-24: `7748ae7f` (crash fix), `1b5e4249` (Reset). CL-22 and CL-23: `6b83785d` |
 | App code | branch `feature/shift-break-violation`. CL-18 committed (`cd46be8b`), with `ShiftsRepositoryImplementation` registered in DI. CL-19 committed (`17b51532`). CL-20 and CL-21: check git. Home calendar event not built |
 | QA | All shifts tests pass. The mapping is checked against a real answer (2026-12-22), but no leave day. Nothing checked on a device. No Maestro flows |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-26 · 2026-12-24 — v0.16 — Everyone in the roster, whatever the company
+
+- **Change:** the roster starts on every company, with the "Other branch" pill on who works outside their own branch. The filter has "All companies", first and picked at first. Reset and Clear filters go back to it, and the badge counts any picked company.
+- **Reason:** user request, 2026-12-24. On 27 Dec the current company had 1 person, and the user and 42 others were in another one.
+- **Decisions:** the roster no longer waits for the shifts and companies of the filter, so a failure there can't hide it. R23e (always show the user when the company is locked) is not needed.
+- **Affected area:** R5, R23a – R23e, R27, S4, S4a. `ShiftFilter.branchId` null = every company; `defaultBranch`, `isMine` and `alwaysShowMe` removed; new text `shiftAllCompanies`.
+- **QA impact:** tests changed to the new default; all 62 shifts tests pass. Checked as an image with the real answer of 27 Dec, not on a device.
 
 ---
 

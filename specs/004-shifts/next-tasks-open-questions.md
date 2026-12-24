@@ -1,6 +1,6 @@
 # 004 Shifts — Next tasks and open questions (HIGH-LEVEL)
 
-> **Doc v0.16 · 2026-12-24 · synced to changelog CL-25**
+> **Doc v0.17 · 2026-12-24 · synced to changelog CL-26**
 
 ## 1. Next tasks
 
