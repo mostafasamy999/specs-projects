@@ -45,7 +45,7 @@ Seen 2026-12-16 (Team, test server): `totalCount: 4` with `items: []` (Q29).
 | `date`, `dayName` | info card |
 | `code` (`in`, `out`, `missing check in`, `missing check out`, `Absent`, `break late`, `missing break end`, `over time`, `Advance`, `Public Holiday`) | icon (lower case, default icon for others) |
 | `kindName` | the type text |
-| `isOvertime` | `true` → dropped (Q18); the counts still include them (general task 8) |
+| `isOvertime` | `true` → shown, highlighted in amber (CL-24) |
 | `minutes`, `originalMinutes` | difference; `originalMinutes` set = someone changed the minutes by hand |
 | `employeeRemark` | `remark` ("" = none) |
 | `attachmentsCount`, `hasExcuse` | `hasExcuse` = an excuse or a file was sent |
@@ -68,6 +68,8 @@ Seen 2026-12-16 (Team, test server): `totalCount: 4` with `items: []` (Q29).
 | Approve | `false` (Postman example) | from the details: the violation's minutes; bulk: `null` |
 | Reject | `true` (**guess**, Q16) | from the details: the violation's minutes; bulk: `null` |
 | Update (Save update) | `false`, sent as an Approve (CL-20, Q16) | the new minutes |
+
+**Overtime (`isOvertime`) is the other way round (CL-24):** Approve and Save update = `true`, Reject = `false`. From the meaning of `managerDecision` above; not tried on the server yet.
 
 `result`: `savedCount`, `failed[]` (`attendanceTypeId`, `error`, `message`). Partial: some can save while others fail. No violation comes back, so the app reloads the list.
 

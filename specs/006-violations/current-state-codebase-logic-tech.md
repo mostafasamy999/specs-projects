@@ -11,7 +11,7 @@ All paths are relative to `lib/src/`. A `Q…` comment in the code marks a guess
 | Piece | Path | Notes |
 |---|---|---|
 | API | `data/sources/remote/api_keys.dart`; `data/sources/remote/talent_link_hr/violations/`: `violations_api_service.dart` (Retrofit), `request/` (4), `model/` (4) | DTOs all nullable, `mapToDomain()` at the end of each model file. `GetViolationsRequest.toJson` drops nulls (`includeIfNull: false` needs Dart 3.8) |
-| Real repository | `data/repositories/violations/violations_repository_implementation.dart` | Registered (factory) in `di/repository_injector.dart`. Success = `success && statusCode == 200`, else `DataFailed(responseMessage)`. Drops overtime rows (Q18). Maps a decision to `count` / `newDuration` (Q16) |
+| Real repository | `data/repositories/violations/violations_repository_implementation.dart` | Registered (factory) in `di/repository_injector.dart`. Success = `success && statusCode == 200`, else `DataFailed(responseMessage)`. Maps a decision to `count` / `newDuration` (Q16), the opposite `count` for overtime (CL-24) |
 | Sample data | `data/repositories/violations/fake_violations_repository.dart` | **Tests only.** Same contract: pages, the status filter and the counts (`all` = the whole scope), partial `decide`, refuses a remark once decided, a `delay`. Own 1 – 5 (one per status), team 11 – 16 (11, 14, 15, 16 remarked; 15 no minutes; 12 initial; 13 approved). 11 has two files; 2, 3, 11, 13 a history step |
 | Entities | `domain/entities/violations/`: `attendance_violation.dart` (`AttendanceViolation`, `ViolationStatus`, `ViolationDecision`), `violations_page.dart`, `violation_details.dart` (+ `ViolationHistoryStep`), `violation_decisions.dart` (`ViolationDecisionItem`, `ViolationDecisionsResult`, `ViolationDecisionFailure`) | Equatable. `id` is the API's `attendanceTypeId` (int) |
 | Repository + use cases | `domain/repositories/violations/violations_repository.dart`; `domain/usecase/violations/`: `get_violations_use_case.dart`, `get_violation_details_use_case.dart`, `send_violation_remark_use_case.dart`, `decide_violations_use_case.dart` (one and several) | |
@@ -30,10 +30,9 @@ All paths are relative to `lib/src/`. A `Q…` comment in the code marks a guess
 - Q15: `AttendanceViolation.canDecide` / `_canRemarkNow` need `managerDecision == null` (R4 stays).
 - Q16: Reject = `count: true`; an update = Approve (`count: false`) + `newDuration` (CL-20); a decision from the details always sends `newDuration` (the same minutes when unchanged, Reject too), a bulk one none; `managerDecision: true` = rejected.
 - Q17: Home counts the first page (50) of each list, `ViolationsSummaryCubit._pageSize`.
-- Q18: overtime rows dropped in the real repository.
+- Q18: overtime rows are shown, in amber (CL-24).
 - Q19 / Q20: the details, remark and decision bodies send the violation's `attendanceTypeId` (CL-19: an `attendanceId` is not found); the history may be empty (the timeline then hides).
 - Q21: no dates sent; no "already decided" error code.
-- Overtime is dropped but the server counts include it (Q27).
 - Q1: the notification `view` code in `request_reference_config.dart`.
 
 ## 1. How it works
@@ -42,7 +41,7 @@ All paths are relative to `lib/src/`. A `Q…` comment in the code marks a guess
 - `ViolationStatus { all, waiting, remarked, approved, rejected }`: `all` is the All chip only (CL-22). The enum names are the API's `status` values.
 - `status` = the server's `group` (field `group`, CL-22). With none (sample data, `copyWith`): no `managerDecision` → `waiting`, or `remarked` with `hasExcuse`; `false` → `approved`; `true` → `rejected`. `isRejected` = `status == rejected`. No updated status (CL-20): an update is approved with `originalMinutes` set.
 - `ViolationDecision`: `approve`, `reject` only.
-- `canDecide` = team, server `canDecide` (`serverCanDecide`), **no `managerDecision`** (Q15, R4). `needsMyDecision` = `canDecide && hasExcuse`.
+- `canDecide` = team, server `canDecide` (`serverCanDecide`), **no `managerDecision`** (Q15, R4). `needsMyDecision` = `canDecide && (hasExcuse || isOvertime)`.
 - Own: can remark (`_canRemarkNow`) = `canRemark` and `managerDecision` null or rejected (`isRejected`, R16d). `canAddRemark` without `hasExcuse` (the empty form; `showsRemarkForm`, `submitRemark`), `canEditRemark` with it. `needsMyRemark` = `canAddRemark` and not rejected (Home count, red line, tab). `waitsForManager` = `canEditRemark` and not rejected (grey line, "Sent to your manager" banner).
 - `copyWith(clearDecision: true)` sets `managerDecision` back to null: the fake repository does it on a remark after a reject, as the server is assumed to (Q25).
 - `isClosed` = own: can't remark; team: can't decide. `hasMinutes` = `minutes > 0`.

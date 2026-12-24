@@ -1,15 +1,30 @@
 # 006 Attendance violations: Changelog
 
-## Latest status (2026-12-17)
+## Latest status (2026-12-23)
 
 | | |
 |---|---|
 | Spec version | **v0.12** |
-| Latest entry | **CL-23**: only the server filters by status; flat counts in `ViolationsPage` |
+| Latest entry | **CL-24**: overtime is shown and highlighted (not committed) |
 | App code | branch `feature/shift-break-violation`. CL-23 **not committed**. CL-22 **committed** (`f50d0d40` … `97ee98fa`); CL-21 and earlier were not committed before it. The app uses the real API (`ViolationsRepositoryImplementation`, CL-13); the sample repository is for tests only. Guesses are marked in the code with their question. The notification code is assumed (Q1) |
 | QA | 107 tests pass in the violation test files. `flutter analyze` clean on the changed files. The list API was seen on the test server (logs, 2026-12-16); **nothing else checked on a device** |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-24 · 2026-12-23 — Overtime is shown and highlighted
+
+- **Change:**
+  - Overtime rows (`isOvertime`) are no longer dropped, in both lists. The cards now match the chip counts.
+  - An overtime card has an amber background, border and icon; the icon in its details is amber too.
+  - Approve / Save update of overtime sends `count: true`, Reject `count: false`: the opposite of a violation. In the details and in select mode.
+  - Overtime waits for the manager even with no employee remark: "Needs your decision", and no "waiting for the employee" banner.
+  - With no `group`, the status of overtime is worked out the right way round.
+- **Reason:** user, 2026-12-23: the Pending chip said 1 and the list was empty.
+- **Affected area:** R1; Q18, Q27; api-contracts. Code: `ViolationsRepositoryImplementation`, `AttendanceViolation`, `ViolationDecisionItem`, both violations cubits, the card, info card and details widgets.
+- **Risk:** the overtime `count` comes from the meaning of `managerDecision` in the contract; no overtime decision was saved on the server yet.
+- **QA impact:** 3 new tests in the mapper test file. Not checked on a device.
 
 ---
 
