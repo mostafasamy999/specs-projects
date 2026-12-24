@@ -1,17 +1,29 @@
 # 002 Print Logs: Changelog
 
-## Latest status (2026-12-08)
+## Latest status (2026-12-24)
 
 | | |
 |---|---|
-| Spec version | **v1.2** |
-| Latest entry | **CL-8**: upload the logs when an error dialog shows |
-| App code | `testflight` @ `1f90b19f`, all committed. 29 of 32 logging unit tests pass (3 lifecycle tests broken by a test change, tech §5). No tests for the login and dialog uploads |
-| QA | Unit tests only. No Maestro flows. Uploads not checked on a device. 3 known upload problems: next tasks #1–#3 |
+| Spec version | **v1.3** |
+| Latest entry | **CL-20**: when `SaveErrorLog` is called |
+| App code | `testflight` @ `0b9ed818`. The code of CL-9 to CL-19 is committed there; its "Not committed yet" notes are from the day they were written |
+| QA | Last recorded run 2026-12-08: 29 of 32 logging unit tests pass. Tests were not run for CL-20. No Maestro flows. Uploads not checked on a device. 3 known upload problems: next tasks #1–#3 |
 
 Newest first, using the same entry template as 001.
 
 ---
+
+## CL-20 · 2026-12-24 — v1.3 — When `SaveErrorLog` is called
+
+- **Change:** documentation only, no app change. New table with every trigger of `SaveErrorLog`, when it is and is not called and what it sends (user-scenarios-rules §1.1). New R35 for `LogUploader` (API and app errors), which is off on `testflight` since app commit `5a70ec71`.
+- **Reason:** the request was to document when the save error logs API is called.
+- **Affected area:** user-scenarios-rules §1.1, R14, R21, R24, R34, R35, S6, S7, S10, S11 · tech §1, §2, §3.10, §3.12, §5, §6, §7 · overview · next tasks Q2, Q6–Q9
+- **QA impact:** none. No tests were run.
+- **Corrected to match the code:**
+  - The login tag is `Auto_Uploaded_when_login_2_times`, not `Auto_Uploaded_when_login`.
+  - The 3-day upload runs when the Home data finishes loading, not on the splash screen, and has no saved-user check.
+  - A report needs only a title; the description is optional (app commit `0b9ed818`).
+  - S6, S7 and the tech flow still described the old login upload on every login, with the login waiting for it.
 
 ## CL-19 · 2026-12-22 — The encrypted log file is sent as Base64 text
 

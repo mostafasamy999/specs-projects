@@ -1,6 +1,6 @@
 # 002 Print Logs — Next tasks and open questions (HIGH-LEVEL)
 
-> **Doc v1.2 · 2026-12-08 · synced to changelog CL-8**
+> **Doc v1.3 · 2026-12-24 · synced to changelog CL-20**
 
 ## 1. Next tasks
 
@@ -18,10 +18,11 @@
 | # | Question | To | Why it matters | Status |
 |---|---|---|---|---|
 | Q1 | Should testers and users see or share the print file from inside the app? Who may see it? | Product | Release users can't reach the file. | Partly done in code: the More screen's debug section saves and shares the files for the debug user only (`ShowDebugData`). Release users: open. |
-| Q2 | What is `SaveErrorLog`'s size limit for a `Files` part? | Backend | The file can be about 10 MB, and login now uploads it every time. | Open. The API accepts the file (in use since the report-issue upload). |
+| Q2 | What is `SaveErrorLog`'s size limit for a `Files` part? | Backend | The file can be about 10 MB, and every 2nd login uploads it. | Open. The API accepts the file (in use since the report-issue upload). |
 | Q3 | Should `PrintLogsFile.txt` have a size cap? | Product | Storage on long-running installs. | Done in code: trimmed to the newest half over 10 MB (R8). The 10 MB value is not confirmed by Product. |
 | Q4 | Should the files be cleared on logout, or when another user signs in on the same device? | Product / security | The next user's uploads contain the previous user's prints. | Open |
 | Q5 | Should the buffer be moved into `PrintLogsFile.txt` when the app goes to the background? | Product | The newest prints would be in the big file sooner if the app is killed. | Open |
-| Q6 | Is it acceptable that uploads contain tokens and JWTs in full? Since app commit `382bfe96`, `LogSanitizer` and `LogPrivacyMasker` keep them, and the login upload is sent on every login. | Security / backend | Anyone who can read the uploaded logs could reuse a token until it expires. | Open |
-| Q7 | Does the backend need a separate `kind` for automatic uploads? All three send `kind: "reportIssue"`; only the `[tag]` in the title tells them apart. | Backend | Filtering and dashboards. | Open |
-| Q8 | Is a full upload on **every** login acceptable for user data and server storage, or should it be limited (failures only, once a day, last part of the file)? | Product / backend | Up to about 10 MB per login, and the login waits for it. | Open |
+| Q6 | Is it acceptable that uploads contain tokens and JWTs in full? Since app commit `382bfe96`, `LogSanitizer` and `LogPrivacyMasker` keep them, and the login upload is sent on every 2nd login. | Security / backend | Anyone who can read the uploaded logs could reuse a token until it expires. | Open |
+| Q7 | Does the backend need a separate `kind` for automatic uploads? All four send `kind: "reportIssue"`; only the `[tag]` in the title tells them apart. | Backend | Filtering and dashboards. | Open |
+| Q8 | Is a full upload on every 2nd login acceptable for user data and server storage, or should it be limited more (failures only, once a day, last part of the file)? | Product / backend | Up to about 10 MB before gzip per upload. | Partly answered: every 2nd login instead of every login (CL-11), and login no longer waits. |
+| Q9 | Should `LogUploader` (API and app errors, R35) stay off? It is off on `testflight` but still **on** in `feature/shift-break-violation` (`lib/init_app.dart:42`), so a merge can turn it on or off by accident. | Mostafa / backend | When on, `SaveErrorLog` can be called every 3 seconds while there are errors. When off, errors with no dialog never reach the backend on their own. | Open |

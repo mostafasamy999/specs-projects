@@ -1,8 +1,8 @@
 # 002 Print Logs — Current state: codebase, logic, tech (LOW-LEVEL)
 
-> **Doc v1.2 · 2026-12-08 · synced to changelog CL-8**
-> Code read from `~/StudioProjects/talentlink`, branch `testflight` @ `1f90b19f`.
-> Audience: an AI or dev changing this feature cold. Rules (R1–R33): [user-scenarios-rules.md](user-scenarios-rules.md).
+> **Doc v1.3 · 2026-12-24 · synced to changelog CL-20**
+> Upload triggers (§2, §3.10, §3.12, §7) read from `~/StudioProjects/talentlink`, branch `testflight` @ `0b9ed818`. Test results (§5) are from `1f90b19f`.
+> Audience: an AI or dev changing this feature cold. Rules (R1–R35): [user-scenarios-rules.md](user-scenarios-rules.md).
 
 All paths are relative to `lib/src/` unless they start with `test/`.
 
@@ -22,10 +22,14 @@ All paths are relative to `lib/src/` unless they start with `test/`.
 | Report issue submit | `presentation/blocs/report_issue/report_issue_cubit.dart`: `submit()` (flush, send, clear on success) | changed |
 | Report draft + tag | `domain/entities/report_issue/report_issue_draft.dart`: `ReportIssueDraft` (`tag`, `taggedTitle`) | changed |
 | Report default tag | `presentation/blocs/report_issue/report_issue_state.dart`: default draft `tag: 'Manual_Uploaded_when_reporting_issue'` | changed |
-| Upload (shared by all three) | `domain/usecase/report_issue/send_report_issue_use_case.dart` → `data/repositories/report_issue/report_issue_repository_implementation.dart`: `sendReport()`, `_maskedPrintLogs()` | changed |
+| Upload (shared by triggers 1–4) | `domain/usecase/report_issue/send_report_issue_use_case.dart` → `data/repositories/report_issue/report_issue_repository_implementation.dart`: `sendReport()`, `_maskedPrintLogs()` | changed |
 | API | `data/sources/remote/talent_link_hr/report_issue/report_issue_api_service.dart`: `saveErrorLog` (`APIKeys.saveErrorLog`) | existing |
 | Masking the upload | `core/utils/logging/print_logs/log_privacy_masker.dart`: `LogPrivacyMasker` | existing |
-| Login upload | `presentation/blocs/login/login_bloc.dart`: `_uploadLoginLogs()` and its 8 calls | changed |
+| Login upload | `presentation/blocs/login/login_bloc.dart`: `_uploadLoginLogs()`, called in 2 `finally` blocks | changed |
+| Shared automatic upload | `core/utils/logging/periodic_log_upload_service.dart`: `PeriodicLogUploadService` (`instance`, `login`, `errorDialog`) | new |
+| When to upload | `core/utils/logging/upload_policy.dart`: `IntervalUploadPolicy`, `CallCountUploadPolicy` | new |
+| 3-day upload call | `presentation/blocs/home/home_bloc.dart`: end of `_onGetHomeDataEvent` | changed |
+| API and app error upload (off) | `core/utils/network/api_logs/log_uploader.dart`: `LogUploader`; start commented out in `lib/init_app.dart` | existing |
 | Error-dialog upload | `core/utils/logging/error_dialog_log_upload.dart`: `errorDialogKeys`, `matchErrorDialogKey()`, `uploadLogsForErrorDialog()` | new |
 | Dialog hooks | `core/utils/show_massage_dialog_widget.dart`, `core/utils/show_action_dialog_v2_widget.dart`, `presentation/widgets/result_dialog/result_dialog_widget.dart` (failure only) | changed |
 | DI | `di/bloc_injector.dart`: `ReportIssueCubit(injector(), PrintLogStore.instance)` · `di/use_case_injector.dart`: `SendReportIssueUseCase` (factory) | changed |
@@ -68,10 +72,18 @@ ReportIssueCubit.submit()                (send button)
  ├─ _send(draft)                          → upload, see §7
  └─ sent → PrintLogStore.clear(), emit sent · failed → keep files, emit failure
 
-LoginBloc._uploadLoginLogs(method, isSuccess, message)       awaited (R26–R29)
- ├─ await PrintLogStore.instance.flush()
- ├─ await injector<SendReportIssueUseCase>()(ReportIssueDraft(tag: Auto_Uploaded_when_login, …))
- └─ any error → printLog, ignored                             never clears
+LoginBloc._uploadLoginLogs(method)       not awaited, once per attempt (R26–R29)
+ └─ PeriodicLogUploadService.login.uploadIfDue(title: "Login <method>")
+
+HomeBloc._onGetHomeDataEvent (end)       not awaited (R34)
+ └─ PeriodicLogUploadService.instance.uploadIfDue()
+
+PeriodicLogUploadService.uploadIfDue()   shared by login, error dialog and 3 days
+ ├─ already uploading → return           not counted
+ ├─ policy.shouldUpload()? no → return   2nd call, or 3 days
+ ├─ PrintLogStore.flush() → SendReportIssueUseCase → SaveErrorLog
+ ├─ sent → policy.onUploaded()           counter back to 0, or date saved
+ └─ any error → printLog, ignored        never clears the files
 
 showMassageDialogWidget / showActionDialogV2Widget / ResultDialogWidget.show(failure)
  └─ uploadLogsForErrorDialog(source, screen, text, always)    not awaited (R30–R33)
@@ -128,15 +140,27 @@ A `StringBuffer` version of the same contract. Used on web through the condition
 - `taggedTitle` = `'[$tag] ${title.trim()}'.trim()`. The repository sends `taggedTitle` as `title` (R24). Pass the tag **without** brackets.
 
 ### 3.10 `LoginBloc._uploadLoginLogs`
-- In `login_bloc.dart`. `method` is `_passwordMethod` (`'password'`) or `_biometricMethod` (`'biometric'`).
-- Called (awaited) right before the result is emitted, at the 8 points in R27: 4 in `_performLoginApiEvent` / `_login`, 4 in `_onBiometricLoginVerifiedEvent`. On success it runs after `_saveData` and before `_loadEssPermissionThenFinishLogin`.
-- Resolves `SendReportIssueUseCase` from `injector` at call time, because the password flow may have reset and rebuilt the injector after a company key change.
+- In `login_bloc.dart`. `method` is `'password'` or `'biometric'`.
+- Called once per attempt, not awaited, in the `finally` of `_onLoginApiEvent` and `_onBiometricLoginVerifiedEvent`. On success this is after `_saveData` and `_loadEssPermissionThenFinishLogin`.
+- Empty or invalid fields, and a second tap while a login is running, return before the `try`, so they are not counted.
+- The result is printed as `[LOGIN_RESULT] …` before the upload starts, so it is in the file.
 
 ### 3.11 `uploadLogsForErrorDialog`
 - In `core/utils/logging/error_dialog_log_upload.dart`. Top-level function, not a class, so the three dialog helpers can call it in one line.
 - `matchErrorDialogKey(text)`: lower-cases, removes Arabic diacritics `U+064B–U+0652`, returns the first key that `text` **contains** (plain substring, see known problem in §6).
 - Uploads with `PeriodicLogUploadService.errorDialog` (`CallCountUploadPolicy(2)`, counter `errorDialogLogUploadCalls`), which skips a call while its own upload is running. That only guards error-dialog uploads, not login or report-issue ones.
 - Called after each helper's own `printLog('… shown on $screen …', tag: 'Dialog')`, so the dialog's own print is in the uploaded file. `showMassageDialogWidget` calls it after its skip checks (R33).
+
+### 3.12 `PeriodicLogUploadService` and `UploadPolicy`
+| Instance | Policy | Saved key (`SharedPreferenceKeys`) | Tag |
+|---|---|---|---|
+| `login` | `CallCountUploadPolicy(2)` | `loginLogUploadCalls` | `Auto_Uploaded_when_login_2_times` |
+| `errorDialog` | `CallCountUploadPolicy(2)` | `errorDialogLogUploadCalls` | `Auto_Uploaded_when_error_dialog_2_times` |
+| `instance` | `IntervalUploadPolicy(3 days)` | `lastPeriodicLogUpload` | `Auto_Uploaded_every_3_days` |
+
+- `CallCountUploadPolicy` adds 1 on every call and uploads when the count is 2 **or more**, so after a failed upload every next call tries again until one succeeds.
+- `_isUploading` is per instance: two different triggers can still upload at the same time (§6).
+- There is no saved-user check. The `requiresUser` in the doc comment of `uploadIfDue` no longer exists as a parameter.
 
 ## 4. Design (OOP / SOLID)
 
@@ -183,7 +207,7 @@ flutter test test/core/print_log_store_test.dart test/core/report_issue_submit_t
 
 Last run 2026-12-08 on `1f90b19f`: **29 passed, 3 failed**. The 3 failures are the lifecycle tests (`start prints the first state`, `every change prints from → to with its meaning, in order`, `start twice prints once, and stop ends the prints`): app commit `229a3af8` removed the `log:` capture from the test, so `printed` stays empty. The logger itself still prints.
 
-No unit tests cover `_uploadLoginLogs` or `uploadLogsForErrorDialog` / `matchErrorDialogKey`. The keyword matching was checked once with a scratch script on 16 real messages (all matched as in R31 / S9). `flutter analyze` on the changed files shows only issues that were there before.
+`test/core/periodic_log_upload_service_test.dart` covers the 3-day, login and error-dialog rules, and `test/core/report_issue_log_file_test.dart` the uploaded file (not run for this update). No unit test covers the calls from `LoginBloc` and `HomeBloc`. The keyword matching was checked once with a scratch script on 16 real messages (all matched as in R31 / S9). `flutter analyze` on the changed files shows only issues that were there before.
 
 ## 6. Known limits
 
@@ -194,11 +218,11 @@ No unit tests cover `_uploadLoginLogs` or `uploadLogsForErrorDialog` / `matchErr
 - **Uploads share one temporary file.** Every upload writes its copy to `print_logs/upload/PrintLogsFile-encrypted.txt` and deletes it when done. Two uploads at once (a background error-dialog upload and a login or report-issue send) can overwrite or delete each other's copy, so one sends a mixed file or fails. Next tasks #1.
 - **Some failures upload twice.** A login failure uploads from the bloc and again from the error dialog when its message has a keyword; a failed report-issue send uploads again from its failure result dialog. Next tasks #2.
 - **Plain substring keywords.** `format` matches "Information" and `server` matches "Online Mode - Sending to server". Next tasks #3.
-- **Login waits for a full upload.** On a slow network the loader can stay for a while, because the file can be up to 10 MB.
+- **API and app error rows are saved but never sent** while `LogUploader` is off (R35), so `api.jsonl` is not emptied by uploads.
 
 ## 7. `SaveErrorLog` (the upload)
 
-Used by all three uploads through `SendReportIssueUseCase` → `ReportIssueRepositoryImplementation.sendReport(draft)` → `ReportIssueApiService.saveErrorLog`.
+When it is called: [user-scenarios-rules.md](user-scenarios-rules.md) §1.1. The table below is for triggers 1–4, through `SendReportIssueUseCase` → `ReportIssueRepositoryImplementation.sendReport(draft)` → `ReportIssueApiService.saveErrorLog`.
 
 | | |
 |---|---|
@@ -206,9 +230,10 @@ Used by all three uploads through `SendReportIssueUseCase` → `ReportIssueRepos
 | Auth | None. `AuthInterceptor` lists `saveErrorLog` as unauthenticated, so no token is sent and it never answers 401 or triggers the session-expired flow. |
 | Body | `multipart/form-data` |
 | `requestbody` part | JSON of `TalentLinkHrRequest`: `userId`, `subscriberId`, `companyId`, `langId`, `deviceTypeCode`, `deviceToken`, `deviceSerial`, `appVersion`, `oSVersion`, all read from saved preferences, and `data`: a list with one entry |
-| `data[0]` | `message`: JSON text `{"kind": "reportIssue", "title": <taggedTitle>, "description": <description>, "attachments": [<picked file names>]}` · `time`: UTC ISO-8601 now · `latitude`: `""` · `longitude`: `""`. All three uploads use `kind: "reportIssue"`; only the title tag tells them apart ([Q7](next-tasks-open-questions.md)). |
+| `data[0]` | `message`: JSON text `{"kind": "reportIssue", "title": <taggedTitle>, "description": <description>, "attachments": [<picked file names>]}` · `time`: UTC ISO-8601 now · `latitude`: `""` · `longitude`: `""`. Triggers 1–4 all use `kind: "reportIssue"`; only the title tag tells them apart ([Q7](next-tasks-open-questions.md)). |
 | `Files` parts | One per picked attachment that still exists, then the masked, gzipped, encrypted copy named `PrintLogsFile-encrypted.txt` (missing if there are no logs or the copy failed, R23) |
 | Success | `success == true` and `statusCode == 200` in the response → `DataSuccess`; anything else → `DataFailed(responseMessage)`. Dio and file errors → `DataFailed`. |
 | Masked copy | `_maskedPrintLogs()`: waits for queued prints (`archivePath()`), reads `PrintLogsFile.txt` and runs `LogPrivacyMasker.apply`, `gzip.encode`, `LogFileEncryptor.encrypt` and `base64.encode`, all in `Isolate.run`, writes `print_logs/upload/PrintLogsFile-encrypted.txt`, which is deleted in `finally` |
 | Encrypted file | `TLE1` (4 bytes) · length of the encrypted keys (2 bytes, big endian) · AES key (32 bytes) + HMAC key (32 bytes), encrypted together with RSA-3072 OAEP, SHA-256 for hash and MGF1 (384 bytes) · IV (16 bytes) · AES-256-CBC data, PKCS7 padding · HMAC-SHA256 of everything before it (32 bytes), checked before decrypting. The data is the gzipped log. All of it is sent as one line of Base64 text (starts with `VExFM`), because the server rejects a `.txt` file with raw bytes. Open it with `tool/decrypt_log.dart` and the private key, which is never in the app or the repo. |
+| `LogUploader` (trigger 5, off) | Same endpoint, but its own `Dio` (30 s timeouts) and only the `requestbody` part, no `Files`. `data` has one entry per error row, up to 200 rows or 1 MB, masked with `ApiLogMasker`. Success also needs `result.status == true` and `result.count` not lower than the rows sent. Settings: `LogUploadConfig`. |
 | Size limit | Unknown. The file can be up to about 10 MB before gzip ([Q2](next-tasks-open-questions.md)). |
