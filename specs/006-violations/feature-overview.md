@@ -1,6 +1,6 @@
 # 006 Attendance violations — Feature overview (HIGH-LEVEL)
 
-> **Doc v0.17 · 2026-12-24 · spec v0.17 · synced to changelog CL-29**
+> **Doc v0.18 · 2026-12-24 · spec v0.18 · synced to changelog CL-30**
 
 ## What it is
 
@@ -27,8 +27,8 @@ Design: `preview-talentlink/concestency_design/TalentLink Prototype.html` (Home 
 **In scope**
 - Home card (hidden when nothing waits), More row "Attendance violations"
 - List: My violations / My team (manager), status chips with counts, cards with whose turn it is
-- Details: info, timeline (hidden while there is a remark to write or a decision to make), remark (add, edit until decided), manager's decision (approve, reject, update minutes) with a note
-- Files with the employee's remark (camera, gallery, files), seen by the employee and the manager
+- Details: info, timeline (hidden while there is a remark to write), remark (add, edit until decided), manager's decision (approve, reject, update minutes) with a note
+- Files of the employee's remark, seen by the employee and the manager (adding them is off, CL-25)
 - Manager's select mode on My team: Select / long press, Select all, bulk Approve / Reject with one note
 - English and Arabic, RTL; the screen's accent is the primary colour
 

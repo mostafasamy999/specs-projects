@@ -1,6 +1,6 @@
 # 006 Attendance violations — User scenarios and rules
 
-> **Doc v0.17 · 2026-12-24 · spec v0.17 · synced to changelog CL-29**
+> **Doc v0.18 · 2026-12-24 · spec v0.18 · synced to changelog CL-30**
 > What the feature must do. Where it is in the code: [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md).
 > Rules marked **(Assumed)** are not confirmed yet; each one points to a question in [next-tasks-open-questions.md](next-tasks-open-questions.md).
 
@@ -34,12 +34,13 @@
 2- info card: employee ( team ), type, date ( with the day name ), difference
      ( the API sends no shift, expected or actual )
 3- remark card ( "Your remark" / "Employee remark", Edit remark )
-     or the remark form ( text, Submit / Save ); no files anywhere ( CL-25 )
+     or the remark form ( text, Submit / Save; no files to add ). The sent files
+     are under the remark, a tap opens the preview ( R16b )
 4- manager ( open team violation, under the "waiting for the employee" banner when
      there is no remark ): minutes ( ready to edit ), note field,
      the two buttons of the case ( R19 )   |   minutes changed: Cancel · Save update
 5- note banner ( waiting for the manager / closed )
-6- timeline, only with no action open and a non-empty history ( R17a ): per step
+6- timeline, with a non-empty history and no remark form open ( R17a ): per step
      action ( or role ), time, who, "22 → 10 min", note
 ```
 
@@ -80,12 +81,12 @@
 |---|---|---|
 | R15 | On their own **pending** violation the employee writes a remark (**required**, up to 500 characters) and taps "Submit remark". It becomes **remarked**. | |
 | R16 | While **remarked**, the employee can **Edit remark** ("Save remark") until the manager decides. The timeline replaces the remark and marks it "edited". | Product owner. |
-| R15a | **Off the screen since CL-25: files are neither shown nor added. Files sent before stay on the server, also after an edit.** Before: The remark can have **files** (optional, several), as in add activity: camera, gallery or files; a tap opens the preview, the X removes one. The text is still required. The same file (same path) is not added twice. They are uploaded with the remark; if that fails they stay in the form. No limit on size, type or number yet **(Assumed, Q12)**. | User request, 2026-12-01 (CL-5). |
+| R15a | **Files can't be added in the remark form since CL-25.** Files sent before stay on the server, also after an edit, and show under the remark (R16b). Before: the remark could have **files** (optional, several), as in add activity. Limits on size, type and number were never set (Q12). | User request, 2026-12-24 (CL-25); before it CL-5. |
 | R16c | Once **any manager** approves or updates (an update is an approve, CL-20), the employee **can't change the remark or its files**, even from a form opened before. The server must refuse the save and the decision stays. The app shows **the server's message** (or "Couldn't save. Try again.") and keeps the form; going back reloads the list, which shows the decision. Once backend names the error for "already decided" (Q21a), the app will close the form and say "Closed by manager · no further action." | User request, 2026-12-01 (CL-8). Changed in CL-14: there is no API to load one violation again after a failure. Reject taken out: CL-21 (R16d). |
 | R16d | After a manager **rejects** an own violation, the employee **can remark again**, when the server still sends `canRemark`. If the API sent a remark (`hasExcuse`), the remark card has **Edit remark** (R16, R16a); with no remark the empty "Submit remark" form shows (R15). It is **not their turn**: no red line, no "Waiting for manager", it doesn't count on the Home card (R5) or pick the tab (R7), and no "Closed" banner. After the save the server puts it back to **remarked** (`managerDecision: null`) **(Assumed, Q25)**, so the manager decides again (R18). | User request, 2026-12-15 (CL-21). |
-| R16a | **Off the screen since CL-25: files are neither shown nor added. Files sent before stay on the server, also after an edit.** Before: **Edit remark** opens with the sent files. Saving keeps the ones still there, adds the new ones and removes the ones taken out. **Cancel** changes none. | Editing the text must not lose files. |
-| R16b | **Off the screen since CL-25: files are neither shown nor added. Files sent before stay on the server, also after an edit.** Before: The **employee and the manager** see the files under the remark, as on the activity details; a tap opens the preview. They stay after the decision. The manager can't change them. With no files there is no section. | The manager decides with the proof. |
-| R17a | The **timeline never shows with an action**: it is hidden while the employee writes or edits the remark, and while the manager can decide (R18), remark or not. It shows when the employee waits for the manager, and once the violation is closed. | User request, 2026-12-01 (CL-7): the action comes first. |
+| R16a | **Edit remark** changes the text only (CL-25). The files sent before are kept. **Cancel** changes nothing. | Editing the text must not lose files. |
+| R16b | The **employee and the manager** see the files under the remark, as on the activity details; a tap opens the preview (CL-30). They stay after the decision. The manager can't change them. Files with no remark text show too. With no files there is no section. | User request, 2026-12-24 (CL-30; CL-25 had hidden them): the manager decides with the proof. |
+| R17a | The **timeline** is the last card. It shows whenever the history has steps, **also while the manager can decide**, under the buttons. It is hidden only while the employee writes or edits the remark. | User request, 2026-12-24 (CL-30). Before (CL-7) it never showed with an action. |
 | R17 | Banners: own remarked "Sent to your manager · waiting for decision."; closed "Closed by manager · no further action.". An own rejected one the employee can still remark has neither (R16d). | |
 
 ### Manager: decision on one violation
@@ -123,7 +124,7 @@
 
 **S1. Late check in.** Ahmed checks in at 08:18 for an 08:00 shift. On Home the card reads "1 need your remark". He taps it: My violations, "Late check-in · Pending · 18 min · Add your remark". He opens it, writes "Traffic" and taps Submit remark: "Remark sent to your manager".
 
-**S1a. Remark with files.** Ahmed writes "Traffic", taps Add attachment, takes a photo and submits. The photo shows under his remark. Omar opens the violation, taps the photo to see it, then decides.
+**S1a. Remark with files.** Ahmed's remark "Traffic" has a photo (files can't be added in the app now, R15a). Omar opens the violation, taps the photo to see it, reads the timeline under the buttons, then decides.
 
 **S2. Change the remark.** Before the manager decides, Ahmed taps Edit remark, writes "Accident on the ring road" and saves. He is back on the list: "Remark updated".
 

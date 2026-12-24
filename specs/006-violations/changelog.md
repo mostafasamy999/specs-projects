@@ -4,12 +4,21 @@
 
 | | |
 |---|---|
-| Spec version | **v0.17** |
-| Latest entry | **CL-29**: no pull to refresh on the violations list (not committed; CL-25 to CL-28 too) |
+| Spec version | **v0.18** |
+| Latest entry | **CL-30**: files and timeline in the details (not committed). CL-25 to CL-29: `3f84f9ea`, `126fed07`, `0cbdb7bb` |
 | App code | branch `feature/shift-break-violation`. CL-23 **not committed**. CL-22 **committed** (`f50d0d40` … `97ee98fa`); CL-21 and earlier were not committed before it. The app uses the real API (`ViolationsRepositoryImplementation`, CL-13); the sample repository is for tests only. Guesses are marked in the code with their question. The notification code is assumed (Q1) |
-| QA | 107 tests pass in the violation test files. `flutter analyze` clean on the changed files. The list API was seen on the test server (logs, 2026-12-16); **nothing else checked on a device** |
+| QA | All tests pass in the violation test files. `flutter analyze` clean on the changed files. The list API was seen on the test server (logs, 2026-12-16); **nothing else checked on a device** |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-30 · 2026-12-24 — v0.18 — Files and timeline in the details
+
+- **Change:** on #ViolationDetailsScreen the remark's files show again under the remark, for the employee and the manager (R16b). The timeline also shows while the manager can decide, under the buttons (R17a). The remark form still adds no files (R15a).
+- **Reason:** user request, 2026-12-24: the server now sends both, and the app hid them (CL-25, CL-7).
+- **Affected area:** R15a, R16a, R16b, R17a, S1a; Q19 updated, Q21d answered. `ViolationRemarkCardWidget.attachments`, `ViolationDetailsState.showsTimeline`. No API change.
+- **QA impact:** 1 new test and 1 changed; all violation tests pass. Checked as an image with the real answer of `attendanceTypeId` 96702, not on a device.
 
 ---
 

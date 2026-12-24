@@ -1,6 +1,6 @@
 # 006 Attendance violations — API contracts
 
-> **Doc v0.12 · 2026-12-17 · synced to changelog CL-23**
+> **Doc v0.13 · 2026-12-24 · synced to changelog CL-30**
 > Source: backend's PDFs "Mobile – Violations APIs" and "Mobile APIs: My Violations & Team Violations" (2026-12-16), Postman "TalentLink HR" (V2 / Attendance History V2) with the examples saved on 2026-12-14 (server "Development Temp"). What the server does: [api-integration-plan.md](api-integration-plan.md) §0a.
 > App side: `lib/src/data/sources/remote/talent_link_hr/violations/` (Retrofit `ViolationsApiService`, requests, models with `mapToDomain`).
 
@@ -77,7 +77,7 @@ Seen 2026-12-16 (Team, test server): `totalCount: 4` with `items: []` (Q29).
 ## GetAttendanceRemarkDetails
 
 `data`: `{ attendanceTypeId }` (Postman; the PDF says `{ id }`, Q20).
-`result`: `attachments[]` (`id`, `fileName`, `filePath`; one with no path is dropped), `history[]` (`id`, `createdAt`, `userName?`, `role?`, `action?`, `oldDuration?`, `newDuration?`, `remarks?`; seen empty, Q19). There is no "get one violation" call.
+`result`: `attachments[]` (`id`, `fileName`, `filePath`; one with no path is dropped), `history[]` (`id`, `createdAt`, `userName?`, `role?`, `action?`, `oldDuration?`, `newDuration?`, `remarks?`). Seen with items on 2026-12-24: `filePath` is a full link; `action` "Remark", `role` "Employee"; `createdAt` has no time zone and looked about an hour ahead of the phone (Q19). `attachments[]` also has `fileSource` and `isDeleted` (both null, not read). There is no "get one violation" call.
 
 ## SaveAttendanceRemark (multipart)
 

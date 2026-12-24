@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Spec version | **v0.16** |
-| Latest entry | **CL-26**: everyone in the roster (not committed). CL-25: `60b68d9b`. CL-24: `7748ae7f` (crash fix), `1b5e4249` (Reset). CL-22 and CL-23: `6b83785d` |
+| Latest entry | **CL-26**: everyone in the roster (`3ee57fff`). CL-25: `60b68d9b`. CL-24: `7748ae7f` (crash fix), `1b5e4249` (Reset). CL-22 and CL-23: `6b83785d` |
 | App code | branch `feature/shift-break-violation`. CL-18 committed (`cd46be8b`), with `ShiftsRepositoryImplementation` registered in DI. CL-19 committed (`17b51532`). CL-20 and CL-21: check git. Home calendar event not built |
 | QA | All shifts tests pass. The mapping is checked against a real answer (2026-12-22), but no leave day. Nothing checked on a device. No Maestro flows |
 
