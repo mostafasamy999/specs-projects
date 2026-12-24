@@ -1,6 +1,6 @@
 # 006 Attendance violations — Current state: codebase, logic, tech (LOW-LEVEL)
 
-> **Doc v0.20 · 2026-12-24 · synced to changelog CL-32**
+> **Doc v0.21 · 2026-12-24 · synced to changelog CL-33**
 > Code in `~/StudioProjects/talentlink`, branch `feature/shift-break-violation`, 2026-12-17 (CL-23 not committed; CL-22 committed at `97ee98fa`; CL-21 and earlier not committed).
 > Audience: an AI or dev working on this feature cold. Rules (R1–R33): [user-scenarios-rules.md](user-scenarios-rules.md). The API: [api-contracts.md](api-contracts.md); how it was connected: [api-integration-plan.md](api-integration-plan.md).
 
@@ -74,7 +74,7 @@ State: `filter` (non-null, starts at `all`), `page`, `statusCounts`, `isLoadingM
 
 **Which tab opens (R7, R33):** unchanged; `ViolationsScope.whereWaiting` on the Home numbers, or for a notification on page 1 of both lists.
 
-**Remark files:** `AttachmentFile` from `GetAttendanceRemarkDetails` (`fileName`, `filePath`); id 0 = new on the device. A file with no path is left out.
+**Remark files:** `AttachmentFile` from `GetAttendanceRemarkDetails` (`fileName`, `filePath`); id 0 = new on the device. A file with no path is left out. The remark form adds and removes them again (CL-33): `ViolationDetailsScreen._pickAttachment` (`showImgCameraBottomSheet`) → `addAttachment`; `AttachmentsFieldWidget` in `ViolationRemarkFormWidget`. Test: `violation_remark_files_test.dart` (the request's files and `deletedAttachmentIds`).
 
 ## 2. API
 

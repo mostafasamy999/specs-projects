@@ -1,6 +1,6 @@
 # 006 Attendance violations — Next tasks and open questions (HIGH-LEVEL)
 
-> **Doc v0.20 · 2026-12-24 · synced to changelog CL-32**
+> **Doc v0.21 · 2026-12-24 · synced to changelog CL-33**
 
 ## 1. Next tasks
 

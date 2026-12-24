@@ -4,12 +4,22 @@
 
 | | |
 |---|---|
-| Spec version | **v0.20** |
-| Latest entry | **CL-32**: an answer the app can't read is an error (not committed). CL-31: team permission on Home, the notification's tab, a toast for a failed reload (`bcdd81f4`). CL-25 to CL-29: `3f84f9ea`, `126fed07`, `0cbdb7bb` |
+| Spec version | **v0.21** |
+| Latest entry | **CL-33**: files can be added in the remark form again (not committed). CL-32: an answer the app can't read is an error (`0000ad60`). CL-31: team permission on Home, the notification's tab, a toast for a failed reload (`bcdd81f4`). CL-25 to CL-29: `3f84f9ea`, `126fed07`, `0cbdb7bb` |
 | App code | branch `feature/shift-break-violation`. CL-23 **not committed**. CL-22 **committed** (`f50d0d40` … `97ee98fa`); CL-21 and earlier were not committed before it. The app uses the real API (`ViolationsRepositoryImplementation`, CL-13); the sample repository is for tests only. Guesses are marked in the code with their question. The notification code is assumed (Q1) |
 | QA | All tests pass in the violation test files. `flutter analyze` clean on the changed files. The list API was seen on the test server (logs, 2026-12-16); **nothing else checked on a device** |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-33 · 2026-12-24 — v0.21 — Add files in the remark form again
+
+- **Change:** on #ViolationDetailsScreen the employee can add files to the remark again, on a first remark, an overtime reason and an edit, and take out sent ones on an edit (R15a, R16a). Same look and picker as before CL-25 (add activity).
+- **Reason:** user request, 2026-12-24: CL-25 had removed it with the new design.
+- **Affected area:** R15a, R16a, S1a. `ViolationDetailsScreen._pickAttachment`, `ViolationDetailsContentWidget` and `ViolationRemarkFormWidget` (`onAddAttachment`, `onRemoveAttachment`). The cubit, the repository and the API did not change.
+- **Open:** Q12, the limits, and several files as the `file` part repeated (never tried on the server).
+- **QA impact:** new `violation_remark_files_test.dart` (2 tests: what is sent), 1 UI test changed. Not checked on a device.
 
 ---
 
