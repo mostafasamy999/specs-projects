@@ -1,6 +1,6 @@
 # 005 Breaks — User scenarios and rules
 
-> **Doc v0.14 · 2026-12-24 · spec v0.14 · synced to changelog CL-18**
+> **Doc v0.15 · 2026-12-24 · spec v0.15 · synced to changelog CL-19**
 > What the feature must do. Where it is in the code: [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md).
 > Rules marked **(Assumed)** are not confirmed yet; each one points to a question in [next-tasks-open-questions.md](next-tasks-open-questions.md).
 

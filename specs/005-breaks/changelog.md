@@ -4,12 +4,21 @@
 
 | | |
 |---|---|
-| Spec version | **v0.14** |
-| Latest entry | **CL-18**: Team break status needs the team attendance permission (not committed) |
+| Spec version | **v0.15** |
+| Latest entry | **CL-19**: an answer the app can't read is an error (not committed). CL-18: Team break status needs the team attendance permission (`bcdd81f4`) |
 | App code | branch `feature/shift-break-violation`. The app uses the real API: `BreaksRepositoryImplementation` is bound in `repository_injector.dart` (checked 2026-12-17); `BreaksStubRepository` is demo / tests. CL-15 committed (`5beb0584`) without the "See details" reload. CL-16 committed (`2fbd5bf6`). CL-17 not committed |
 | QA | 2026-12-24: 104 break tests pass, 1 fails as before ("no timeline when nothing happened", see CL-15). Full suite last run (before the countdown): 1236 pass, 5 skipped, 37 fail (36 outside breaks, as in CL-12, + the stub test, since fixed). Not checked against a real response or on a device. No Maestro flows |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-19 · 2026-12-24 — v0.15 — An answer the app can't read is an error
+
+- **Change:** when the server answers with something the app can't read (a wrong type), the Break button stops spinning and shows the failed toast, and Team break status shows its error card. Before, only network errors were handled, so the loader or the button spun forever.
+- **Reason:** user request, 2026-12-24, after the review of 004 – 006.
+- **Affected area:** the repositories of 004, 005 and 006: a shared `unreadableAnswer` (`data/repositories/unreadable_answer.dart`) returns a failure with an empty message (the screen's own text) and still reports the error to Crashlytics.
+- **QA impact:** new `unreadable_answer_test.dart` (11 tests, the three features, with a fake server). Not checked on a device.
 
 ---
 

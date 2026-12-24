@@ -1,6 +1,6 @@
 # 006 Attendance violations — Next tasks and open questions (HIGH-LEVEL)
 
-> **Doc v0.19 · 2026-12-24 · synced to changelog CL-31**
+> **Doc v0.20 · 2026-12-24 · synced to changelog CL-32**
 
 ## 1. Next tasks
 
@@ -9,7 +9,7 @@ Done (CL-1): Home card, list, details, remark, single and bulk decisions, agains
 1. **Check it on a device** (dev build): Home card, both scopes, chips, remark and edit, approve / reject / update (saved as approve, CL-20), select mode (Select, long press, Select all, chip drops picks, back), the bulk sheet, Arabic.
 2. **Fix what the code review found (2026-11-29):**
    - ~~a reload that fails while the list has items shows nothing~~: a toast (CL-31);
-   - **an answer the app can't read (wrong type) leaves the list loading or a save spinning**: the repository only catches `DioException` (review 2026-12-24; Breaks and Shifts too).
+   - ~~an answer the app can't read leaves the list loading or a save spinning~~: an error now (CL-32).
 3. **Notification:** get the real `view` code (Q1), put it in `RequestReferenceConfig.attendanceViolation`, then test push (app open, in the background, closed) and the notifications list on a device.
 4. **Answer the open questions**, at least Q1, Q2, Q6.
 5. **Connect the real API**: **done in code** (CL-11 – CL-22; CL-22 committed at `97ee98fa`), plan steps 1 – 7 except the device check (7.3). Still to do: run it against the server with an employee and a manager account (S1 – S8, a remark with a camera photo and a PDF, an edit that removes a file, a bulk save where one fails, paging, Arabic), and send backend the ask for Q15 (Q22 is closed).

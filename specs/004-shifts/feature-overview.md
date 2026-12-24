@@ -1,6 +1,6 @@
 # 004 Shifts — Feature overview (HIGH-LEVEL)
 
-> **Doc v0.15 · 2026-12-24 · spec v0.16 · synced to changelog CL-26**
+> **Doc v0.16 · 2026-12-24 · spec v0.17 · synced to changelog CL-27**
 
 ## What it is
 

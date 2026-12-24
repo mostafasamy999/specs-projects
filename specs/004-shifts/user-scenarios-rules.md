@@ -1,6 +1,6 @@
 # 004 Shifts — User scenarios and rules
 
-> **Doc v0.16 · 2026-12-24 · spec v0.16 · synced to changelog CL-26**
+> **Doc v0.17 · 2026-12-24 · spec v0.17 · synced to changelog CL-27**
 > **"Branch" is now "company"** (CL-21): the API's `branchId` is a company id. The scenarios below that say "branch" mean the company, and those with "missing" / "late" wait for B7.
 > **v0.9 follows the shifts API** ([api-contracts.md](api-contracts.md)): where the API can't support a rule, the rule changed (product owner, 2026-12-14).
 > What the feature must do. Where it goes in the code: [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md).

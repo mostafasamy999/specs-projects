@@ -1,6 +1,6 @@
 # 006 Attendance violations — User scenarios and rules
 
-> **Doc v0.19 · 2026-12-24 · spec v0.19 · synced to changelog CL-31**
+> **Doc v0.20 · 2026-12-24 · spec v0.20 · synced to changelog CL-32**
 > What the feature must do. Where it is in the code: [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md).
 > Rules marked **(Assumed)** are not confirmed yet; each one points to a question in [next-tasks-open-questions.md](next-tasks-open-questions.md).
 

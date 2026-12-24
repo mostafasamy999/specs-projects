@@ -4,12 +4,21 @@
 
 | | |
 |---|---|
-| Spec version | **v0.19** |
-| Latest entry | **CL-31**: team permission on Home, the notification's tab, a toast for a failed reload (not committed). CL-25 to CL-29: `3f84f9ea`, `126fed07`, `0cbdb7bb` |
+| Spec version | **v0.20** |
+| Latest entry | **CL-32**: an answer the app can't read is an error (not committed). CL-31: team permission on Home, the notification's tab, a toast for a failed reload (`bcdd81f4`). CL-25 to CL-29: `3f84f9ea`, `126fed07`, `0cbdb7bb` |
 | App code | branch `feature/shift-break-violation`. CL-23 **not committed**. CL-22 **committed** (`f50d0d40` … `97ee98fa`); CL-21 and earlier were not committed before it. The app uses the real API (`ViolationsRepositoryImplementation`, CL-13); the sample repository is for tests only. Guesses are marked in the code with their question. The notification code is assumed (Q1) |
 | QA | All tests pass in the violation test files. `flutter analyze` clean on the changed files. The list API was seen on the test server (logs, 2026-12-16); **nothing else checked on a device** |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-32 · 2026-12-24 — v0.20 — An answer the app can't read is an error
+
+- **Change:** when the server answers with something the app can't read (a wrong type), the list and the details show their error with Retry, and a remark or a decision stops saving and says it couldn't save. Before, only network errors were handled, so the loader or the button spun forever.
+- **Reason:** user request, 2026-12-24, after the review of 004 – 006.
+- **Affected area:** the repositories of 004, 005 and 006: a shared `unreadableAnswer` (`data/repositories/unreadable_answer.dart`) returns a failure with an empty message (the screen's own text) and still reports the error to Crashlytics.
+- **QA impact:** new `unreadable_answer_test.dart` (11 tests, the three features, with a fake server). Not checked on a device.
 
 ---
 

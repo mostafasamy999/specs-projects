@@ -1,6 +1,6 @@
 # 005 Breaks — Current state: codebase, logic, tech (LOW-LEVEL)
 
-> **Doc v0.14 · 2026-12-24 · synced to changelog CL-18**
+> **Doc v0.15 · 2026-12-24 · synced to changelog CL-19**
 > Code in `~/StudioProjects/talentlink`, branch `feature/shift-break-violation`, committed up to `8d06f83c`; the on-break countdown not committed.
 > Audience: an AI or dev working on this feature cold. Rules (R1–R23): [user-scenarios-rules.md](user-scenarios-rules.md). API: [api-contracts.md](api-contracts.md); plan: [api-integration-plan.md](api-integration-plan.md).
 

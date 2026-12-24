@@ -1,6 +1,6 @@
 # 005 Breaks — Next tasks and open questions (HIGH-LEVEL)
 
-> **Doc v0.14 · 2026-12-24 · synced to changelog CL-18**
+> **Doc v0.15 · 2026-12-24 · synced to changelog CL-19**
 
 ## 1. Next tasks
 

@@ -1,6 +1,6 @@
 # 004 Shifts — Current state: codebase, logic, tech (LOW-LEVEL)
 
-> **Doc v0.16 · 2026-12-24 · synced to changelog CL-26**
+> **Doc v0.17 · 2026-12-24 · synced to changelog CL-27**
 > Code in `~/StudioProjects/talentlink`, branch `feature/shift-break-violation`, 2026-11-29 (committed). §0 lists what is built; §1 how it works; §2 where it plugs in.
 > Audience: an AI or dev building this feature cold. Rules (R1–R30): [user-scenarios-rules.md](user-scenarios-rules.md).
 

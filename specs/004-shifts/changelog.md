@@ -4,12 +4,21 @@
 
 | | |
 |---|---|
-| Spec version | **v0.16** |
-| Latest entry | **CL-26**: everyone in the roster (`3ee57fff`). CL-25: `60b68d9b`. CL-24: `7748ae7f` (crash fix), `1b5e4249` (Reset). CL-22 and CL-23: `6b83785d` |
+| Spec version | **v0.17** |
+| Latest entry | **CL-27**: an answer the app can't read is an error (not committed). CL-26: everyone in the roster (`3ee57fff`). CL-25: `60b68d9b`. CL-24: `7748ae7f` (crash fix), `1b5e4249` (Reset). CL-22 and CL-23: `6b83785d` |
 | App code | branch `feature/shift-break-violation`. CL-18 committed (`cd46be8b`), with `ShiftsRepositoryImplementation` registered in DI. CL-19 committed (`17b51532`). CL-20 and CL-21: check git. Home calendar event not built |
 | QA | All shifts tests pass. The mapping is checked against a real answer (2026-12-22), but no leave day. Nothing checked on a device. No Maestro flows |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-27 · 2026-12-24 — v0.17 — An answer the app can't read is an error
+
+- **Change:** when the server answers with something the app can't read (a wrong type), the Shifts screen shows its error card with Retry; the filter opens with no shifts. Before, only network errors were handled, so the loader or the button spun forever.
+- **Reason:** user request, 2026-12-24, after the review of 004 – 006.
+- **Affected area:** the repositories of 004, 005 and 006: a shared `unreadableAnswer` (`data/repositories/unreadable_answer.dart`) returns a failure with an empty message (the screen's own text) and still reports the error to Crashlytics.
+- **QA impact:** new `unreadable_answer_test.dart` (11 tests, the three features, with a fake server). Not checked on a device.
 
 ---
 

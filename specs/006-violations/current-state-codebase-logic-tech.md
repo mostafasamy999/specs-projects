@@ -1,6 +1,6 @@
 # 006 Attendance violations — Current state: codebase, logic, tech (LOW-LEVEL)
 
-> **Doc v0.19 · 2026-12-24 · synced to changelog CL-31**
+> **Doc v0.20 · 2026-12-24 · synced to changelog CL-32**
 > Code in `~/StudioProjects/talentlink`, branch `feature/shift-break-violation`, 2026-12-17 (CL-23 not committed; CL-22 committed at `97ee98fa`; CL-21 and earlier not committed).
 > Audience: an AI or dev working on this feature cold. Rules (R1–R33): [user-scenarios-rules.md](user-scenarios-rules.md). The API: [api-contracts.md](api-contracts.md); how it was connected: [api-integration-plan.md](api-integration-plan.md).
 
