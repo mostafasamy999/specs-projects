@@ -1,6 +1,6 @@
 # 006 Attendance violations — Current state: codebase, logic, tech (LOW-LEVEL)
 
-> **Doc v0.12 · 2026-12-17 · synced to changelog CL-23**
+> **Doc v0.17 · 2026-12-24 · synced to changelog CL-29**
 > Code in `~/StudioProjects/talentlink`, branch `feature/shift-break-violation`, 2026-12-17 (CL-23 not committed; CL-22 committed at `97ee98fa`; CL-21 and earlier not committed).
 > Audience: an AI or dev working on this feature cold. Rules (R1–R33): [user-scenarios-rules.md](user-scenarios-rules.md). The API: [api-contracts.md](api-contracts.md); how it was connected: [api-integration-plan.md](api-integration-plan.md).
 
@@ -20,6 +20,7 @@ All paths are relative to `lib/src/`. A `Q…` comment in the code marks a guess
 | List screen | `presentation/screens/violations/violations_screen.dart`, `violations_args.dart` | Listener, navigation, bulk sheet, snack bars (incl. partial), back in select mode |
 | Details screen | `presentation/screens/violations/violation_details_screen.dart` | Gets the violation in `ViolationDetailsArgs`; pops with `true` after a save (`isDone`) |
 | Widgets | `presentation/screens/violations/widgets/` | New `violations_load_more_widget.dart` (the end of a list with more pages). `violation_ui.dart`: `typeLabel` = `kindName`, `typeIcon(code)` with a default, `pillText` = `statusText`, `hint` from the turn getters. `violation_timeline_widget.dart` draws `ViolationHistoryStep`s |
+| Decision words (CL-25) | `widgets/violation_decision_labels.dart` | `ViolationCase.of(v)` (`overtime` when `isOvertime`, else `remarked` when `hasExcuse`, else `withoutRemark`); `ViolationDecisionLabels(list, s)`: `button(decision)`, `done(decision)`, `breakdown`, `main` (the main button, CL-26). `violation_decision_buttons_widget.dart` draws the two buttons in both places. Used by the details, the select bar, the bulk sheet and both screens' snack bars. Text only: the cubits still send approve / reject. `violation_check_box_widget.dart`: the box of a card and of Select all. The cubit's file functions (`addAttachment`, `removeAttachment`) stay, unused by the UI. |
 | Routes | `config/routes/routes_manager.dart`: `Routes.violations` (`ViolationsArgs(scope)`), `Routes.violationDetails` (`ViolationDetailsArgs(violation)`) | |
 | Strings | `lib/l10n/intl_en.arb`, `intl_ar.arb` | `vio*`; new `vioBulkPartial`, `vioLoadMoreError`; the type, shift and bulk-update strings removed (CL-15) |
 | Tests | `test/presentation/blocs/violations/violations_cubits_test.dart` (48), `test/presentation/screens/violations/`: `violation_details_screen_test.dart` (28), `violations_screen_test.dart` (10), `open_violations_test.dart` (5); `test/data/sources/remote/violations/violations_mappers_test.dart` (6) | 97. Status mapping, paging, partial bulk, mappers on the real Postman answers |
@@ -29,8 +30,8 @@ All paths are relative to `lib/src/`. A `Q…` comment in the code marks a guess
 - Q12: several files = the `file` part repeated; a remark with a file was never sent to the server.
 - Q15: `AttendanceViolation.canDecide` / `_canRemarkNow` need `managerDecision == null` (R4 stays).
 - Q16: Reject = `count: true`; an update = Approve (`count: false`) + `newDuration` (CL-20); a decision from the details always sends `newDuration` (the same minutes when unchanged, Reject too), a bulk one none; `managerDecision: true` = rejected.
-- Q17: Home counts the first page (50) of each list, `ViolationsSummaryCubit._pageSize`.
-- Q18: overtime rows are shown, in amber (CL-24).
+- Q30: Home takes `violationCount` / `overtimeCount` as open lines only.
+- Q18: overtime rows are shown (CL-24), on a white card with amber marks (CL-25).
 - Q19 / Q20: the details, remark and decision bodies send the violation's `attendanceTypeId` (CL-19: an `attendanceId` is not found); the history may be empty (the timeline then hides).
 - Q21: no dates sent; no "already decided" error code.
 - Q1: the notification `view` code in `request_reference_config.dart`.
@@ -47,7 +48,7 @@ All paths are relative to `lib/src/`. A `Q…` comment in the code marks a guess
 - `isClosed` = own: can't remark; team: can't decide. `hasMinutes` = `minutes > 0`.
 - `waitingMe` is kept but not used (Q17).
 
-**ViolationsSummaryCubit (Home card)** — `init({canSeeTeam})` once; `reload()` loads page 1 (50) of mine and (manager) the team's and counts `needsMyRemark` / `needsMyDecision`. **Fallback for Q17**: wrong when more wait than one page holds.
+**ViolationsSummaryCubit (Home card)** — `init({canSeeTeam})` once; `reload()` asks one item of mine and (manager) of the team's and reads the counts (CL-27): `needRemark` = min(my `violationCount`, my `waitingCount`), `myOvertime` = my `overtimeCount` (not in `badge`, CL-28), `needDecision` = team `violationCount`, `teamOvertime` = team `overtimeCount`. A list that fails keeps its last numbers.
 
 **ViolationsCubit (list)** — each function is commented with when it is called
 
@@ -56,14 +57,14 @@ All paths are relative to `lib/src/`. A `Q…` comment in the code marks a guess
 | `init({scope, canSeeTeam})` | screen opens | scope (mine without the permission), loads |
 | `setScope(scope)` | My violations / My team | new state (chip All, select mode off), loads |
 | `setFilter(status)` | a chip | drops picks the new chip hides (by the loaded cards' `status`, as the bulk bar stays on while loading, CL-23), clears the cards and shows the loader (keeps the counts), then reloads page 1 with `status` (CL-22) |
-| `reload()` | pull to refresh, Retry, back from the details, after a bulk save | page 1; drops picks no longer decidable. A counter drops an old answer |
+| `reload()` | Retry, back from the details, after a bulk save | page 1; drops picks no longer decidable. A counter drops an old answer |
 | `loadMore()` | the "load more" end shows, its Retry | next page; skips ids already loaded; `loadMoreFailed` on a failure |
 | `startSelecting([id])`, `toggle(id)`, `toggleAll()`, `stopSelecting()` | Select / long press, card tap, Select all, Cancel / back | as before, ids are ints |
 | `decideSelected(decision, {note})` | confirm in the bulk sheet | approve / reject only; one `decide` call; all saved → notice, select mode ends; some → `partial` (`noticeAbout` of `noticeTotal`), picks stay; none → `failed`; always `await reload()` |
 
 State: `filter` (non-null, starts at `all`), `page`, `statusCounts`, `isLoadingMore`, `loadMoreFailed`. No stored `totalCount` (CL-22): `totalCount` = `countOf(filter) ?? 0`; `hasMore` = `page × 20 < totalCount`; `countOf(status)` = `statusCounts?[status]` (null before the first load = no number). The cubit builds `statusCounts` from the page's flat counts (`_countsOf`: `allCount`, `waitingCount`, `remarkedCount`, `approvedCount`, `rejectedCount`; missing ones are 0). The server's `totalCount` is not used (CL-23). **No status filter in the app** (CL-23): the list shows `items` as the server sends them; `selectable` = the decidable `items`.
 
-`ViolationsPage` (entity): `items`, `allCount`, `waitingCount`, `remarkedCount`, `approvedCount`, `rejectedCount` (CL-23; was `totalCount` + a `statusCounts` map).
+`ViolationsPage` (entity): `items`, `allCount`, `violationCount`, `overtimeCount` (CL-27), `waitingCount`, `remarkedCount`, `approvedCount`, `rejectedCount` (CL-23; was `totalCount` + a `statusCounts` map).
 
 **ViolationDetailsCubit** — `load(violation)` (state has the violation at once, then `getDetails` → `details` or `failure`); `startEditRemark()` (draft = `details.attachments`), `addAttachment`, `removeAttachment`, `cancel`; `submitRemark(text)` sends `newFiles` (id 0) and `deletedIds` (sent ids no longer in the draft); `decide(decision, {note, minutesText})`: `minutesText` is null from Approve and Reject; Save update calls it with `approve` and the typed text, which (when it differs from the minutes) must be 0 to the minutes, else `minutesInvalid`. It sends one item with the new or the violation's minutes, saved only when `savedCount > 0` and `failed` is empty. Saved → notice, `hasChanged`, `isDone` (the screen pops). Failed → `failed` with `noticeMessage` = the failed line's or the server's `responseMessage` (not a Dio text), form stays, `hasChanged`. `showsTimeline` also needs `details.history` not empty.
 

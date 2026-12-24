@@ -1,15 +1,74 @@
 # 006 Attendance violations: Changelog
 
-## Latest status (2026-12-23)
+## Latest status (2026-12-24)
 
 | | |
 |---|---|
-| Spec version | **v0.12** |
-| Latest entry | **CL-24**: overtime is shown and highlighted (not committed) |
+| Spec version | **v0.17** |
+| Latest entry | **CL-29**: no pull to refresh on the violations list (not committed; CL-25 to CL-28 too) |
 | App code | branch `feature/shift-break-violation`. CL-23 **not committed**. CL-22 **committed** (`f50d0d40` … `97ee98fa`); CL-21 and earlier were not committed before it. The app uses the real API (`ViolationsRepositoryImplementation`, CL-13); the sample repository is for tests only. Guesses are marked in the code with their question. The notification code is assumed (Q1) |
 | QA | 107 tests pass in the violation test files. `flutter analyze` clean on the changed files. The list API was seen on the test server (logs, 2026-12-16); **nothing else checked on a device** |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-29 · 2026-12-24 — v0.17 — No pull to refresh on the violations list
+
+- **Change:** pull to refresh is removed from #ViolationsScreen (R14). The list still loads again on opening, a tab or chip change, Retry, back from the details and after a bulk save.
+- **Reason:** user request, 2026-12-24.
+- **Affected area:** `ViolationsContentWidget` (`onRefresh` is now `onRetry`), `ViolationsScreen`.
+- **QA impact:** no new test. Not checked on a device.
+
+---
+
+## CL-28 · 2026-12-24 — v0.16 — Home card: my overtime and team overtime
+
+- **Change:** the user's own overtime has its own number (`myOvertime`) and line on the Home card, apart from the team's (`teamOvertime`) (R5, R6). It is not in the red badge. With only that, the card shows without a badge and opens My violations.
+- **Reason:** user request, 2026-12-24: a manager can have overtime while the team has some too.
+- **Affected area:** `ViolationsSummaryState`, `ViolationsCardWidget` (`overtimeCount` is now `teamOvertime`), `HomeViolationsCardWidget`, ARB.
+- **QA impact:** 1 new cubit test, the Home card test covers both lines. Not checked on a device.
+
+---
+
+## CL-27 · 2026-12-24 — v0.15 — Home card numbers from violationCount and overtimeCount
+
+- **Change:**
+  - Both lists send two new counts, `violationCount` and `overtimeCount`. The Home card uses them (R5 – R7): team violations, team overtime (its line now shows), and my remarks.
+  - The team number now has the violations without a remark too; before it was `remarkedCount` only.
+  - My remarks = `violationCount`, at most `waitingCount`: `violationCount` also counts the ones already remarked. My own overtime no longer counts as "need your remark".
+  - Only team overtime waiting: the card shows, and a tap opens My team.
+  - Fix: when a list failed, Home threw an error; now the last numbers stay.
+- **Reason:** backend added the counts; user request, 2026-12-24.
+- **Open:** Q30, do the two counts include decided lines? Q27 closed.
+- **Affected area:** `RemoteViolationsPage`, `ViolationsPage`, `ViolationsSummaryCubit`, `HomeViolationsCardWidget`.
+- **QA impact:** new `violations_summary_cubit_test.dart` (4 tests) and 1 mapper test. Not checked on a device.
+
+---
+
+## CL-26 · 2026-12-24 — v0.14 — Apply is the main button without a remark (UI only)
+
+- **Change:** with no remark, "Apply violation" is the main button (filled red, last) and "Remove violation" the outlined one, in the details and in the select bar (R19, R26). The card line says "No remark yet · apply or remove" (R12). Remarked and overtime keep the green Accept / Approve as the main button.
+- **Reason:** user request, 2026-12-24.
+- **Assumed:** remarked and without remark picked together also have Apply as the main button, so the same words never change places.
+- **Affected area:** both places now use `violation_decision_buttons_widget.dart`. What is sent doesn't change.
+- **QA impact:** 2 new tests in `violation_decision_ui_test.dart` (19). Not checked on a device.
+
+---
+
+## CL-25 · 2026-12-24 — v0.13 — Labels per case, overtime texts, no files (UI only)
+
+- **Change:**
+  - The decision buttons, the bulk sheet and the snack bars are named after the case: without remark, remarked, overtime, and their mixes in select mode (R19, R21, R26, R30).
+  - Select mode: "6 awaiting your decision" before it, "Select all (6)" as a check box, and in the bottom bar "Select the items to decide", then "3 of 6 selected" with the mix (R24, R26).
+  - Overtime: "Overtime details", an "Overtime · +70 min" row, "The employee has not added a reason.", its own line under the card (R12).
+  - The details show no files and the remark form adds none (R15a, R16a, R16b).
+  - Overtime card: white, with an amber icon, pill (while open) and hint, as in the design; the full amber card of CL-24 is gone. All cards: in select mode the check box shows before the icon, not in its place; the pill sits at the end.
+  - Home card: a line for team overtime (R6), **hidden for now: the API sends no count** (Q27).
+- **Reason:** user request, 2026-12-24, from the design `preview-talentlink/feature/TalentLink · Attendance violations.html`.
+- **Not taken from the design:** the chips Overtime / Without remark / Closed (the server filters by status), Expected / Actual / Shift (not in the API), the separate "Adjust minutes" button and "Accept with 20 min" (R20 stays), the server's status text on the pill.
+- **Affected area:** widgets, screens and ARB files only. No cubit, repository or API change.
+- **QA impact:** new `violation_decision_ui_test.dart` (17 tests) and the 14 mapper tests pass. Not checked on a device.
 
 ---
 

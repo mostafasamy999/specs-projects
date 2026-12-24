@@ -1,6 +1,6 @@
 # 006 Attendance violations — Next tasks and open questions (HIGH-LEVEL)
 
-> **Doc v0.12 · 2026-12-17 · synced to changelog CL-23**
+> **Doc v0.17 · 2026-12-24 · synced to changelog CL-29**
 
 ## 1. Next tasks
 
@@ -8,7 +8,7 @@ Done (CL-1): Home card, list, details, remark, single and bulk decisions, agains
 
 1. **Check it on a device** (dev build): Home card, both scopes, chips, remark and edit, approve / reject / update (saved as approve, CL-20), select mode (Select, long press, Select all, chip drops picks, back), the bulk sheet, Arabic.
 2. **Fix what the code review found (2026-11-29):**
-   - a pull to refresh that fails while the list has items shows nothing; show the error snack bar.
+   - a reload that fails while the list has items shows nothing; show the error snack bar.
 3. **Notification:** get the real `view` code (Q1), put it in `RequestReferenceConfig.attendanceViolation`, then test push (app open, in the background, closed) and the notifications list on a device.
 4. **Answer the open questions**, at least Q1, Q2, Q6.
 5. **Connect the real API**: **done in code** (CL-11 – CL-22; CL-22 committed at `97ee98fa`), plan steps 1 – 7 except the device check (7.3). Still to do: run it against the server with an employee and a manager account (S1 – S8, a remark with a camera photo and a PDF, an edit that removes a file, a bulk save where one fails, paging, Arabic), and send backend the ask for Q15 (Q22 is closed).
@@ -46,6 +46,7 @@ Done (CL-1): Home card, list, details, remark, single and bulk decisions, agains
 | Q24 | Does the server still count updated violations under `statusCounts.updated`? The app drops that count, and All is the sum of the counts, so All would be too low. Fold them into `approved`, or remove `updated`? | Backend | **Closed** (CL-22): no `updated` any more, four groups only; All is `allCount` from the server | The All chip's number (R11). |
 | Q25 | After a Reject, does the server keep `canRemark: true` for the employee, and after the new remark does it set `managerDecision` back to null (remarked) so the manager can decide again? What happens to the HR step? | Backend | Open. Assumed yes (CL-21, user) | R16d. If `canRemark` is false the app shows no form; if `managerDecision` stays `true` the manager can't decide again in the app. |
 | Q26 | Is `waitingCount` of GetMyViolations the same as "needs my remark" (`canRemark` and no excuse)? A line decided against me with no excuse: `waiting` or `rejected`? | Backend | Open (CL-22) | The Home card number (general task 7). |
-| Q27 | Can the lists leave out overtime (a filter), or send overtime with its own count? | Backend + Product | Not needed since CL-24: the app shows overtime, so the cards match the counts | Chip numbers are higher than the cards, and paging goes by them (Q18, CL-23). |
+| Q27 | Can the lists leave out overtime (a filter), or send overtime with its own count? | Backend + Product | **Closed** (CL-27): both lists send `violationCount` and `overtimeCount`; the Home card uses them. Open part: Q30 | Chip numbers are higher than the cards, and paging goes by them (Q18, CL-23). |
 | Q28 | `group` for overtime: `approved` = overtime approved, `rejected` = refused? | Backend | Assumed yes (PDF) | Chip colours for overtime. |
 | Q29 | GetTeamViolations answered `totalCount: 4` with `items: []` (test server, 2026-12-16). Was it page 1? If yes, why no items? | Backend | Open (CL-22) | An empty list with a chip number. |
+| Q30 | Do `violationCount` and `overtimeCount` count only open lines (waiting + remarked), or approved and rejected ones too? | Backend | Open (CL-27). The one answer seen had no decided line. The app takes them as open | If decided ones count, the Home card shows too many and stays after everything is decided. |

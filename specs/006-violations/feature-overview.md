@@ -1,6 +1,6 @@
 # 006 Attendance violations — Feature overview (HIGH-LEVEL)
 
-> **Doc v0.12 · 2026-12-17 · spec v0.12 · synced to changelog CL-23**
+> **Doc v0.17 · 2026-12-24 · spec v0.17 · synced to changelog CL-29**
 
 ## What it is
 

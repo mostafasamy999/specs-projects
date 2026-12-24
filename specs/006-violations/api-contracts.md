@@ -31,6 +31,7 @@ Errors: **403 `NotManager`** on GetTeamViolations when the user has no team (not
 | `totalCount` | lines of the status asked (for paging) | Parsed, **not used** (CL-23): paging goes by the selected chip's count, the same number |
 | `allCount` | every line (not locked) | `ViolationsPage.allCount`, the All chip |
 | `waitingCount`, `remarkedCount`, `approvedCount`, `rejectedCount` | each status; the four add up to `allCount` | `ViolationsPage` fields, each chip; missing = 0. Always with the other filters applied, **whatever `status` was asked** |
+| `violationCount`, `overtimeCount` | the lines by kind (both lists, new 2026-12-24). Seen: 3 + 1 = `allCount` 4 = waiting 2 + remarked 2 + approved 0 + rejected 0. **Not known: do they count decided lines too? (Q30)** | `ViolationsPage` fields, the Home card (CL-27); missing = 0 |
 | `items[]` | one page | below |
 
 Seen 2026-12-16 (Team, test server): `totalCount: 4` with `items: []` (Q29).
@@ -45,7 +46,7 @@ Seen 2026-12-16 (Team, test server): `totalCount: 4` with `items: []` (Q29).
 | `date`, `dayName` | info card |
 | `code` (`in`, `out`, `missing check in`, `missing check out`, `Absent`, `break late`, `missing break end`, `over time`, `Advance`, `Public Holiday`) | icon (lower case, default icon for others) |
 | `kindName` | the type text |
-| `isOvertime` | `true` → shown, highlighted in amber (CL-24) |
+| `isOvertime` | `true` → shown (CL-24), with an amber icon, pill and hint (CL-25) |
 | `minutes`, `originalMinutes` | difference; `originalMinutes` set = someone changed the minutes by hand |
 | `employeeRemark` | `remark` ("" = none) |
 | `attachmentsCount`, `hasExcuse` | `hasExcuse` = an excuse or a file was sent |
