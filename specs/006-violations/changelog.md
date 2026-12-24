@@ -4,12 +4,24 @@
 
 | | |
 |---|---|
-| Spec version | **v0.18** |
-| Latest entry | **CL-30**: files and timeline in the details (not committed). CL-25 to CL-29: `3f84f9ea`, `126fed07`, `0cbdb7bb` |
+| Spec version | **v0.19** |
+| Latest entry | **CL-31**: team permission on Home, the notification's tab, a toast for a failed reload (not committed). CL-25 to CL-29: `3f84f9ea`, `126fed07`, `0cbdb7bb` |
 | App code | branch `feature/shift-break-violation`. CL-23 **not committed**. CL-22 **committed** (`f50d0d40` … `97ee98fa`); CL-21 and earlier were not committed before it. The app uses the real API (`ViolationsRepositoryImplementation`, CL-13); the sample repository is for tests only. Guesses are marked in the code with their question. The notification code is assumed (Q1) |
 | QA | All tests pass in the violation test files. `flutter analyze` clean on the changed files. The list API was seen on the test server (logs, 2026-12-16); **nothing else checked on a device** |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-31 · 2026-12-24 — v0.19 — Team permission on Home, the notification's tab, a failed reload
+
+- **Change:**
+  - The Home card asks for the team's numbers only with the team attendance permission (R10), as the list does. It was on for everyone.
+  - A notification opens on the tab with something waiting again (R33). The pick was lost in `34d89dd4`; it now goes by the server's counts, not the cards of page 1.
+  - A reload that fails with cards on screen shows a toast (R14).
+- **Reason:** user request, 2026-12-24, after the review of 004 – 006.
+- **Affected area:** R10, R14, R33. `ViolationsCubit` (`_picksScope`, `_loadWhereWaiting`), `ViolationsNotice.reloadFailed`, `HomeViolationsCardWidget`; new text `vioReloadError`.
+- **QA impact:** new `violations_cubit_test.dart` (8 tests). Not checked on a device; the notification's `view` code is still assumed (Q1).
 
 ---
 

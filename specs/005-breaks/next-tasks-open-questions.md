@@ -1,6 +1,6 @@
 # 005 Breaks — Next tasks and open questions (HIGH-LEVEL)
 
-> **Doc v0.13 · 2026-12-24 · synced to changelog CL-17**
+> **Doc v0.14 · 2026-12-24 · synced to changelog CL-18**
 
 ## 1. Next tasks
 
@@ -24,7 +24,7 @@ Done: the UI (CL-1 – CL-9); the API, plan steps 1 – 7 (CL-10 – CL-12), the
 | Q1 | When `punchRequired`, do both Start and End need the punch? Same checks as check in, and what happens when one fails? | Product | **Answered (CL-11):** the server sends `requireFace` / `requireLocation` / `requireWifi`; both Start and End use `InsertBreakPunch`. A failed check shows the check-in dialog (plan step 3) | R17. |
 | Q2 | Does the server create a violation for an **overrun** break (`breakOverrun`, 006) and for a **missed** break? When (at the due time, at end of day)? | Backend + Product | Open | Links 005 and 006. The app shows violations only. |
 | Q3 | Can a user start a break without checking in, or while checked out? | Product | Assumed: yes (R9) | Product owner said "independent of check in / out"; confirm for checked out. |
-| Q4 | Which ESS permission shows Team break status? | Backend | Open. Stand-in: `canSeeTeam: true` | R18. |
+| Q4 | Which ESS permission shows Team break status? | Backend | Assumed (CL-18): id 6165, as 006 (Q2 there). **Confirm the id** | R18. |
 | Q5 | The phone decides "open" from its own clock. Does the server refuse a start outside the window? | Backend | **Answered (CL-11):** the server decides (`canStart`, `startMessage`); the phone only reloads on time | R16. |
 | Q6 | Which time zone are `from` / `to` in, and what does "today" mean for a window past midnight (whose day is 23:30 – 00:30)? | Backend | Open | R8 maths. |
 | Q7 | How should a **missed** break look on the button and in the menu? | Product + Design | **Partly (CL-11):** "Missed" pill in Today's breaks; the header skips it; the button is grey "Break" with no time when nothing is left. Product to confirm the button | R10, R11a. |

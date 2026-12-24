@@ -4,12 +4,21 @@
 
 | | |
 |---|---|
-| Spec version | **v0.13** |
-| Latest entry | **CL-17**: the break state loads again after a check in / out |
+| Spec version | **v0.14** |
+| Latest entry | **CL-18**: Team break status needs the team attendance permission (not committed) |
 | App code | branch `feature/shift-break-violation`. The app uses the real API: `BreaksRepositoryImplementation` is bound in `repository_injector.dart` (checked 2026-12-17); `BreaksStubRepository` is demo / tests. CL-15 committed (`5beb0584`) without the "See details" reload. CL-16 committed (`2fbd5bf6`). CL-17 not committed |
 | QA | 2026-12-24: 104 break tests pass, 1 fails as before ("no timeline when nothing happened", see CL-15). Full suite last run (before the countdown): 1236 pass, 5 skipped, 37 fail (36 outside breaks, as in CL-12, + the stub test, since fixed). Not checked against a real response or on a device. No Maestro flows |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-18 · 2026-12-24 — v0.14 — Team break status only for managers
+
+- **Change:** the Team break status row, and the call behind it, need the team attendance permission (id 6165), as My team of 006. It was on for everyone.
+- **Reason:** user request, 2026-12-24.
+- **Affected area:** R18, Q4. Code: `home_break_widget.dart`.
+- **QA impact:** 1 new test (no row without the permission). Break tests pass, except the old "no timeline when nothing happened" (see CL-15). Not checked on a device.
 
 ---
 

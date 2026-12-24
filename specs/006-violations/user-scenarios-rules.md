@@ -1,6 +1,6 @@
 # 006 Attendance violations — User scenarios and rules
 
-> **Doc v0.18 · 2026-12-24 · spec v0.18 · synced to changelog CL-30**
+> **Doc v0.19 · 2026-12-24 · spec v0.19 · synced to changelog CL-31**
 > What the feature must do. Where it is in the code: [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md).
 > Rules marked **(Assumed)** are not confirmed yet; each one points to a question in [next-tasks-open-questions.md](next-tasks-open-questions.md).
 
@@ -73,7 +73,7 @@
 | R11 | Status chips: All, Pending, Remarked, Approved, Rejected (no Updated chip; an updated one is approved), each with its count **from the server**: All = `allCount`, the others `waitingCount`, `remarkedCount`, `approvedCount`, `rejectedCount`. The counts don't change with the chip. A chip loads the list again from page 1 in that status (`status` in the request): the old cards go, the loader shows, the chip numbers stay. **Only the server filters by status**: the app shows the cards as they come (CL-23). A count the server doesn't send shows 0. The list comes in **pages of 20**; the next page loads at the end of the list, while the pages loaded are fewer than the selected chip's count. Changing **My violations / My team** puts the chip back to All (and ends select mode). | Product owner, 2026-12-14 (Q22). Server filter and counts: backend PDF 2026-12-16 (CL-22). Server-only filter: user, 2026-12-17 (CL-23). |
 | R12 | Cards are newest first **(Assumed, Q21c)**. The line under a card says whose turn it is: mine and pending "Add your remark" (red), mine and remarked "Waiting for manager"; mine and rejected none (R16d); own overtime with no remark "Waiting for manager"; team and remarked "Reason sent · accept or reject" (red), team and pending "No remark yet · apply or remove" (red), team overtime "Approve or reject overtime" (amber) (CL-25); none when closed. The app works out the turn itself: the server's `waitingMe` was always false (Q17). | The user sees what to do. |
 | R13 | A tap opens #ViolationDetailsScreen with the violation from the list (there is no API for one violation); the details load its files and history. **After a save the details go back to the list**, which reloads (the API returns no violation), and the snack bar shows there. After a failed save the list also reloads on the way back. | CL-14 / CL-15. |
-| R14 | Empty: "No attendance violations", or with a chip "No violations in this status". Error with Retry. No pull to refresh (CL-29). | |
+| R14 | Empty: "No attendance violations", or with a chip "No violations in this status". Error with Retry. No pull to refresh (CL-29). When a reload fails with cards on screen (back from the details, after a bulk decision) they stay, and a toast says "Couldn't refresh the list. Please try again." (CL-31). | |
 
 ### Employee: remark
 
@@ -118,7 +118,7 @@
 |---|---|---|
 | R31 | The screens' accent (chips, tabs, focused fields, picks) is the **primary** colour, not black. | Product owner, 2026-11-29. |
 | R32 | English and Arabic, RTL in Arabic. Dates keep the digits 0–9 in Arabic. | App standard. |
-| R33 | A violation notification (push, or in #NotificationsScreen) opens #ViolationsScreen on the tab of the R7 rule, from **fresh data**: both lists load, then the tab is picked. A tab the user taps meanwhile wins. If the user's own list fails, the error shows and Retry picks again; if only the team's fails, My violations shows. Back on Home the card reloads. The `view` code `attendanceViolationDetails` is **(Assumed, Q1)**. | User request, 2026-12-01 (CL-6). Home's numbers may be old, or not loaded when the notification opens the app. |
+| R33 | A violation notification (push, or in #NotificationsScreen) opens #ViolationsScreen on the tab of the R7 rule, from **fresh data**: both lists load, then the tab is picked by the server's counts: My team when it has waiting or remarked ones and the user has no remark to write (their own waiting overtime doesn't count) (CL-31). A tab or chip the user taps meanwhile wins. If the user's own list fails, the error shows and Retry picks again; if only the team's fails, My violations shows. Back on Home the card reloads. The `view` code `attendanceViolationDetails` is **(Assumed, Q1)**. | User request, 2026-12-01 (CL-6). Home's numbers may be old, or not loaded when the notification opens the app. |
 
 ## 3. Scenarios
 

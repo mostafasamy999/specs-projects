@@ -1,6 +1,6 @@
 # 005 Breaks — Current state: codebase, logic, tech (LOW-LEVEL)
 
-> **Doc v0.13 · 2026-12-24 · synced to changelog CL-17**
+> **Doc v0.14 · 2026-12-24 · synced to changelog CL-18**
 > Code in `~/StudioProjects/talentlink`, branch `feature/shift-break-violation`, committed up to `8d06f83c`; the on-break countdown not committed.
 > Audience: an AI or dev working on this feature cold. Rules (R1–R23): [user-scenarios-rules.md](user-scenarios-rules.md). API: [api-contracts.md](api-contracts.md); plan: [api-integration-plan.md](api-integration-plan.md).
 
@@ -27,7 +27,7 @@ All paths are relative to `lib/src/`.
 | Tests | `test/helpers/fake_breaks_repository.dart` (the fake, tests only: `state` JSON, `afterPunch`, `punchError`, `stateError`, `delay`; `breakCubitOn(repo)`; `sampleResponseJson()` / `sampleResponse()` = the spec's sample); `test/data/sources/remote/talent_link_hr/breaks/remote_break_punch_state_test.dart` (9); `test/domain/entities/breaks/break_status_test.dart` (11); `test/presentation/blocs/breaks/break_cubit_test.dart` (23, the refresh timer on `fake_async`), `break_refresh_schedule_test.dart` (15); `test/presentation/screens/breaks/break_menu_sheet_test.dart` (17), `break_mini_card_test.dart` (14), `home_break_timeline_test.dart` (1), `break_countdown_widget_test.dart` (6). Helpers: `punchVia(cubit, isStart:, data:)`, `passChecks` | 97 |
 
 **Stand-ins to remove:**
-- `init(canSeeTeam: true)` in `home_break_widget.dart`: use the team permission (Q4).
+- `home_break_widget.dart` uses the team attendance permission, id 6165 (CL-18; to confirm, Q4).
 
 ## 1. How it works
 

@@ -1,6 +1,6 @@
 # 005 Breaks — API contracts
 
-> **2026-12-24 · synced to changelog CL-17.** From backend's message "Mobile – Break Start / End APIs" and the Postman collection "TalentLink HR" (V2 / Home V2). **Not checked against a real response yet** (plan §0). Keys only; the envelope is the usual `TalentLinkHrRequest` / `TalentLinkResponse`.
+> **2026-12-24 · synced to changelog CL-18.** From backend's message "Mobile – Break Start / End APIs" and the Postman collection "TalentLink HR" (V2 / Home V2). **Not checked against a real response yet** (plan §0). Keys only; the envelope is the usual `TalentLinkHrRequest` / `TalentLinkResponse`.
 
 ## GetBreakPunchState
 

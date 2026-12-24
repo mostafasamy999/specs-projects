@@ -1,6 +1,6 @@
 # 006 Attendance violations — API contracts
 
-> **Doc v0.13 · 2026-12-24 · synced to changelog CL-30**
+> **Doc v0.14 · 2026-12-24 · synced to changelog CL-31**
 > Source: backend's PDFs "Mobile – Violations APIs" and "Mobile APIs: My Violations & Team Violations" (2026-12-16), Postman "TalentLink HR" (V2 / Attendance History V2) with the examples saved on 2026-12-14 (server "Development Temp"). What the server does: [api-integration-plan.md](api-integration-plan.md) §0a.
 > App side: `lib/src/data/sources/remote/talent_link_hr/violations/` (Retrofit `ViolationsApiService`, requests, models with `mapToDomain`).
 

@@ -1,6 +1,6 @@
 # 005 Breaks — User scenarios and rules
 
-> **Doc v0.13 · 2026-12-24 · spec v0.13 · synced to changelog CL-17**
+> **Doc v0.14 · 2026-12-24 · spec v0.14 · synced to changelog CL-18**
 > What the feature must do. Where it is in the code: [current-state-codebase-logic-tech.md](current-state-codebase-logic-tech.md).
 > Rules marked **(Assumed)** are not confirmed yet; each one points to a question in [next-tasks-open-questions.md](next-tasks-open-questions.md).
 
@@ -91,7 +91,7 @@ Toast ( dark card above the bar ): "Break started · 13:05 · back by 13:30", "B
 
 | # | Rule | Why |
 |---|---|---|
-| R18 | Only a manager (team permission, Q4) sees the Team break status row and screen. | |
+| R18 | Only a manager sees the Team break status row and screen: the team attendance permission, `checkEssPermission(RequestTypeId.myTeamAttendance)`, id 6165, as My team of 006 (**to confirm, Q4**). Without it the team is not loaded either. | User request, 2026-12-24 (CL-18). |
 | R19 | The screen lists the team from GetMyTeamAttendance `members` (CL-16): **overrun** first (late back), then **on break**, **working**, **taken**, **not checked in**, **checked out**; the API order is kept inside each. Today the API gives only on break / working / not checked in / checked out (`onBreak`, `checkInAt`, `checkOutAt`). | Who needs attention first. |
 | R20 | Each row: initials, name, a line under it, and a pill: "On break" (amber), "Working" (grey), "Not checked in" (grey), "Checked out" (grey); with break times also "Overrun +12 min" (red), "Break taken" (green). The line: "Since 13:05 · due 13:35" / "13:00 – 13:30" when break times are known, else "Checked in 09:05"; nothing when not checked in. Read only. | |
 | R21 | The menu row reads "Team on break · 2 of 5", plus "· 1 overrun" when someone is late back. | |

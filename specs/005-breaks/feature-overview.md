@@ -1,6 +1,6 @@
 # 005 Breaks — Feature overview (HIGH-LEVEL)
 
-> **Doc v0.13 · 2026-12-24 · spec v0.13 · synced to changelog CL-17**
+> **Doc v0.14 · 2026-12-24 · spec v0.14 · synced to changelog CL-18**
 
 ## What it is
 
@@ -28,7 +28,7 @@ Design: `preview-talentlink/concestency_design/TalentLink Prototype.html` (break
 
 **Not built yet (in scope)**
 - Late back in Team break status: the team API (GetMyTeamAttendance) sends `onBreak` only, no break times (Q14)
-- The team permission (`canSeeTeam: true` hard-coded, Q4)
+- The team permission's id (6165 assumed, Q4)
 
 **Out of scope (for now)**
 - Creating a violation for a missed or overrun break on the phone: the server does it (see 006, Q2)
