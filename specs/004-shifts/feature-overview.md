@@ -1,6 +1,6 @@
 # 004 Shifts — Feature overview (HIGH-LEVEL)
 
-> **Doc v0.10 · 2026-12-22 · spec v0.11 · synced to changelog CL-21**
+> **Doc v0.14 · 2026-12-24 · spec v0.15 · synced to changelog CL-25**
 
 ## What it is
 
@@ -27,7 +27,7 @@ The design is `preview-talentlink/feature/Shift Module.html` (CL-14), with the c
 - Filter sheet: the company (one is always selected; locked when there is only one) and the shifts (several)
 - Entry from #MoreScreen → work overview
 - Entry from a shift event in the #HomeScreen calendar, opening the screen on that day (**not built**, needs Q2)
-- Loading, empty, error and pull-to-refresh states, English and Arabic (RTL)
+- Loading, empty and error states, English and Arabic (RTL)
 
 **Out of scope (for now)**
 - A date range in the filter: the calendar picks the day (removed in CL-15)

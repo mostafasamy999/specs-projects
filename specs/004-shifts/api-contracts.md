@@ -1,8 +1,8 @@
 # 004 Shifts — API contracts
 
-> **Doc v0.10 · 2026-12-22 · synced to changelog CL-21**
+> **Doc v0.14 · 2026-12-24 · synced to changelog CL-25**
 > Source: backend's PDF `Mobile_Attendance_Remark_APIs.pdf`, page 2, "Mobile – My schedule / My team", and backend's written answers of 2026-12-14 ([api-integration-plan.md](api-integration-plan.md) §1).
-> Checked against real responses of the Development Temp server on 2026-12-22 (saved as examples in Postman). It is not on the Development server yet.
+> Checked against real responses of the Development Temp server on 2026-12-22 (saved as examples in Postman), and again on 2026-12-24 with the styles (Dec 2026 and Jan 2027, 44 employees; a short one is saved in Postman). It is not on the Development server yet.
 > App side: `lib/src/data/sources/remote/talent_link_hr/shifts/` (Retrofit `ShiftsApiService`, requests, models) and `lib/src/data/repositories/shifts/shifts_repository_implementation.dart` (all the mapping, filtering and grouping).
 
 All are `POST v2/Mobile/...` with the usual envelope: `data` in; `success`, `statusCode`, `responseMessage`, `result` out. The app treats `success && statusCode == 200` as success, else shows the error card. The employees come from the token: there is no user id in `data`.
@@ -26,7 +26,11 @@ Open questions B1 – B5: [next-tasks-open-questions.md](next-tasks-open-questio
 |---|---|---|
 | `timeFormat` | int, 12 \| 24 | 12: times as "11:00 PM"; else "23:00" |
 | `shifts[]` | `{ id, name, shiftCategoryId?, periods[] }` | The shifts used by the returned days |
-| `shifts[].shiftCategoryId` | int? 1 morning · 2 evening · 3 night | The colour and the shift type filter. Null: from the start time (morning from 05:00, evening from 12:00, night from 19:00) |
+| `shifts[].shiftCategoryId` | int? 1 morning · 2 evening · 3 night | The order of the groups, and the colour when there is no `style`. Null: from the start time (morning from 05:00, evening from 12:00, night from 19:00) |
+| `shifts[].style`, `days[].style`, `styles[]` | `{ kind, name, icon?, color, backgroundColor, shiftCategoryId }` | The look (R11). `kind`: `work`, `leave`, `holiday`, `off`, `none`. `name` is translated (`langId`). `icon` is a Font Awesome name, null for `none`; the app maps it to a Material icon, an unknown one to a clock. Colours `#RRGGBB`. `styles[]` is the legend |
+| `days[].officialHoliday` | string? | The holiday's name. **40 of 85 holiday days seen were working days** (`isWorkingDay` true, `style.kind` `holiday`) |
+| `days[].changeReason` | string? | Why the shift isn't the planned one, translated. **Sent only on a changed day** (2 of 1,364 days in Jan 2027), not null on the others |
+| `days[].isMyBranch` | bool | False: the employee works outside their own branch that day (R20). Missing = true |
 | `shifts[].periods[]` | `{ startTime: "HH:mm:ss", noOfMinutes }` | Company time (B2). Start = the first period's start. End = the last period's start + its minutes, so a night shift reads "23:00 – 07:00" on its start day. A split shift has 2 or more |
 | `employees[]` | `{ employeeId, employeeName, positionName?, homeBranchId?, days[] }` | The user and their team; the user is the one with the phone's `employeeId`, in any position |
 | `employees[].positionName` | string? | Under the name in the roster |
@@ -37,7 +41,7 @@ Open questions B1 – B5: [next-tasks-open-questions.md](next-tasks-open-questio
 | `days[].branchId` | int? | Where they work that day; null: their own company (the app uses `homeBranchId`) |
 | `branches[]` | `{ id, name }` | The branches the returned days use, to show `branchId` as a name. Not "the branches I can see" |
 
-Not read: `groups` (rotation groups such as "Group A (Day / Night)", **not** the groups of the roster), `styles` and each `style` (colours), `source`, `shiftGroupId(s)`, `requirements`, `coverages`, `canEdit`, `groupRules`, `holidayDecisions`, `holiday`, `officialHoliday`.
+Not read: `groups` (rotation groups such as "Group A (Day / Night)", **not** the groups of the roster), `source`, `shiftGroupId(s)`, `requirements`, `coverages`, `canEdit`, `groupRules`, `holidayDecisions`, `holiday`, `isDayChange`, `leaveAfterPlan`.
 
 **A day in the app**
 
@@ -45,12 +49,13 @@ Not read: `groups` (rotation groups such as "Group A (Day / Night)", **not** the
 |---|---|---|
 | no day, or `shiftId` null | Not assigned | Not listed |
 | `leaveId` set | Leave | "On leave" group, pill = `leave` |
-| `shiftId` set, `isWorkingDay` false, any `offKind` (0 weekly day off, 1 rest day, 2 accumulated rest, 3 official holiday off, 4 standby (B4)) | Day off | Not listed |
-| `shiftId` set, `isWorkingDay` true | The shift's colour | Its shift's group |
+| `shiftId` set, `isWorkingDay` false, `style.kind` `holiday` | Official holiday | Not listed |
+| `shiftId` set, `isWorkingDay` false, else, any `offKind` (0 weekly day off, 1 rest day, 2 accumulated rest, 3 official holiday off, 4 standby (B4)) | Day off | Not listed |
+| `shiftId` set, `isWorkingDay` true | The shift's look; on a holiday also a flag | Its shift's group |
 
 ## GetShifts
 
-`POST v2/Mobile/Home/GetShifts`, `data`: null. `result`: `[{ id, name }]`, the chips of the filter.
+`POST v2/Mobile/Home/GetShifts`, `data`: null. `result`: `[{ id, name, kind, icon, color, backgroundColor }]` (the last four since 2026-12-24), the chips of the filter.
 
 - **B6:** it has no company parameter. The same 5 shifts come back whatever company is sent (tried in the envelope's `companyId` and in `data`).
 - It can leave out a shift the schedule uses (id 95, of the parent company): that one can't be picked.
@@ -63,7 +68,7 @@ Not read: `groups` (rotation groups such as "Group A (Day / Night)", **not** the
 
 | The user | Calls |
 |---|---|
-| opens the screen, pulls to refresh | GetMyShiftSchedule (the page), GetShifts, GetCompaniesAndEmployeesList |
+| opens the screen, taps Retry | GetMyShiftSchedule (the page), GetShifts, GetCompaniesAndEmployeesList |
 | changes Week / Month, moves the calendar | GetMyShiftSchedule |
 | picks a day, applies other shifts | none |
 | picks another company in the sheet | GetShifts |

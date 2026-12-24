@@ -1,15 +1,57 @@
 # 004 Shifts: Changelog
 
-## Latest status (2026-12-22)
+## Latest status (2026-12-24)
 
 | | |
 |---|---|
-| Spec version | **v0.11** |
-| Latest entry | **CL-21**: one schedule call for the calendar and the groups; the filter uses GetShifts and the companies list |
+| Spec version | **v0.15** |
+| Latest entry | **CL-25**: no pull to refresh (`60b68d9b`). CL-24: the crash fix is in `7748ae7f`, the Reset code is not committed. CL-22 and CL-23: `6b83785d` |
 | App code | branch `feature/shift-break-violation`. CL-18 committed (`cd46be8b`), with `ShiftsRepositoryImplementation` registered in DI. CL-19 committed (`17b51532`). CL-20 and CL-21: check git. Home calendar event not built |
 | QA | All shifts tests pass. The mapping is checked against a real answer (2026-12-22), but no leave day. Nothing checked on a device. No Maestro flows |
 
 Newest first, using the same entry template as 001.
+
+---
+
+## CL-25 · 2026-12-24 — v0.15 — No pull to refresh
+
+- **Change:** pull to refresh is removed from the Shifts screen (R29). The days still load on opening, another week or month, another company, and Retry.
+- **Reason:** user request, 2026-12-24.
+- **Affected area:** `ShiftContentWidget` (`onRefresh` is now `onRetry`), `ShiftsScreen`; R23b, R23c, R29.
+- **QA impact:** no new test. Not checked on a device.
+
+---
+
+## CL-24 · 2026-12-24 — v0.14 — Reset closes the filter sheet
+
+- **Change:** Reset in "Filter shifts" clears the filter at once and closes the sheet. Before, it only cleared the sheet and waited for Apply. With nothing to reset it only closes, with no call.
+- **Fix:** the roster never showed on a device: reading GetShifts crashed on the look of a shift (CL-22), and the roster waits for that answer.
+- **Reason:** user request and device log, 2026-12-24.
+- **Affected area:** R24, S4a.
+- **QA impact:** the Reset test now checks the sheet closes; 2 new tests (Reset with nothing to reset, the crash); all 64 shifts tests pass.
+
+---
+
+## CL-23 · 2026-12-24 — v0.13 — "Other branch" in the roster
+
+- **Change:** someone who works outside their own branch that day (`isMyBranch` false) has an amber "Other branch" pill, and the branch's name in amber (R20).
+- **Reason:** user request, 2026-12-24. B8 closed: the key is about the employee's own branch.
+- **Affected area:** R17 (says what was already built: 12 / 24-hour times by `timeFormat`), R20.
+- **QA impact:** 2 new tests (both time formats in the list; the pill); all 62 shifts tests pass. Checked as an image, not on a device.
+
+---
+
+## CL-22 · 2026-12-24 — v0.12 — The look comes from the API
+
+- **Change:**
+  - Calendar cells, legend, group headers and filter chips use the colours and icons of `style` / `styles` (GetMyShiftSchedule) and GetShifts. Cells show the icon under the number (R11).
+  - Official holidays: their own kind, and the name under the day's title. Someone who works on one keeps their shift, with a flag (R11a).
+  - `changeReason` shows under the person in the roster (R20).
+  - A long shift name is cut in the group header instead of overflowing.
+- **Reason:** backend added the keys; user request, 2026-12-24.
+- **Decisions:** a working holiday is not drawn as `day.style` says (holiday), so that the user sees they work. With no styles from the server the old colours stay. `isMyBranch` is not read (B8).
+- **Affected area:** R11, R11a (new), R17, R20, R24; B1 answered, new B8, B9.
+- **QA impact:** new `shift_styles_test.dart` (10 tests); all 60 shifts tests pass. Checked as images with the real January answer, not on a device.
 
 ---
 
